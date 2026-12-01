@@ -70,6 +70,7 @@ Bei Firmware von dieser Seite geht das automatisch: Die Seite erkennt Version un
 |---|---|
 | Die Port-Liste ist leer | Anderes Kabel und anderen USB-Port probieren. CP210x- oder CH340-Treiber installieren (Windows). Andere Programme schließen, die den Port nutzen: Arduino IDE, AmbiBack USB Flasher, Terminal-Programme. |
 | „Der ESP32 hat nicht geantwortet“ | Manche Kamera-Boards haben keinen automatischen Boot-Modus. **BOOT** (IO0) halten, **RESET** (EN) kurz drücken, **BOOT** loslassen, dann neu starten. |
+| Die Seite verlangt noch einmal **BOOT** und **RESET** | Das Board hat neu gestartet, als der Browser die Geschwindigkeit gewechselt hat. Tasten wie angezeigt drücken, die Seite wartet eine Minute. Sie schreibt dann mit 115200 Baud, auch beim nächsten Mal. Unter **Optionen** lässt sich die höhere Geschwindigkeit wieder versuchen. |
 | Flashen bricht mittendrin ab | Der Flasher versucht es von selbst mit niedrigerer Geschwindigkeit. Hilft das nicht, ein kürzeres Kabel oder einen USB-Port direkt am Computer nehmen. |
 | „Der USB-Port ließ sich nicht wieder öffnen“ | Die Firmware ist installiert. Andere Programme schließen, die den Port nutzen, Gerät ab- und wieder anstecken und **Gerät verbinden** drücken. |
 | „Das Gerät hat nicht von selbst neu gestartet“ | Die Firmware ist installiert. **RESET** am Gerät drücken. |

@@ -3,43 +3,86 @@ import { ESPLoader, Transport } from 'esptool-js'
 // Lower speeds to try when the high upload speed fails (bad cable, slow USB bridge).
 const FALLBACK_BAUDS = [460800, 115200]
 
+// Speed of the ESP32 ROM: needs no second opening of the port.
+export const ROM_BAUD = 115200
+const WAIT_MS = 60000
+
 export class BootModeError extends Error {}
+export class BaudChangeError extends Error {}
+
+// Web Serial cannot change the speed of an open port. esptool-js closes and reopens it, which
+// restarts boards whose DTR/RTS lines change then. esptool-js would reconnect right away, but a
+// board without automatic boot mode needs its buttons again: let flashDevice() handle that.
+export class Loader extends ESPLoader {
+  waitMs = 0 // how long to wait for the user to press the buttons
+  onWait = () => {} // (true) press the buttons now, (false) done
+
+  async connect(mode, attempts, detecting = true) {
+    // Only changeBaud() connects without detecting the chip.
+    if (!detecting) throw new BaudChangeError('The board restarted when the speed was changed')
+    this.tries = 0
+    this.automatic = attempts
+    this.deadline = Date.now() + this.waitMs
+    await super.connect(mode, this.waitMs ? Infinity : attempts, detecting)
+    if (this.tries > attempts) this.onWait(false)
+  }
+
+  async _connectAttempt(mode, resetStrategy) {
+    const waiting = this.waitMs > 0 && this.tries >= this.automatic
+    if (waiting && Date.now() > this.deadline) throw new BootModeError('The ESP32 did not enter the flash mode')
+    if (waiting && this.tries === this.automatic) this.onWait(true)
+    this.tries++
+    // While the user presses the buttons, a reset by us would end the flash mode again.
+    return super._connectAttempt(mode, waiting ? null : resetStrategy)
+  }
+}
 
 /**
  * Write all parts of one device image.
  * @param {SerialPort} port  closed port (esptool-js opens it)
- * @param {object} opts { parts: [{address, data, name}], baud, flashMode, flashFreq, eraseAll, log, progress }
+ * @param {object} opts { parts: [{address, data, name}], baud, flashMode, flashFreq, eraseAll, log, progress, onWait, onSlow }
+ *   onWait(true/false) the user has to press the buttons; onSlow() the board cannot change the speed
  *   progress(fraction 0..1, label)
  */
-export async function flashDevice(port, opts) {
+export async function flashDevice(port, opts, flash = flashOnce) {
   const bauds = [opts.baud, ...FALLBACK_BAUDS.filter((b) => b < opts.baud)]
   let lastError = null
+  let slow = opts.baud <= ROM_BAUD
   for (const baud of bauds) {
+    if (slow && baud !== bauds.at(-1)) continue
     try {
-      await flashOnce(port, { ...opts, baud })
+      await flash(port, { ...opts, baud, waitMs: slow ? WAIT_MS : 0 })
       return { baud }
     } catch (err) {
       lastError = err
       if (err instanceof BootModeError) throw err
+      if (err instanceof BaudChangeError) {
+        slow = true
+        opts.onSlow?.()
+      }
       opts.log(`Flashing at ${baud} baud failed: ${err.message || err}`)
     }
   }
   throw lastError
 }
 
-async function flashOnce(port, { parts, baud, flashMode, flashFreq, eraseAll, log, progress }) {
+async function flashOnce(port, { parts, baud, flashMode, flashFreq, eraseAll, log, progress, waitMs, onWait }) {
   const terminal = {
     clean() {},
     writeLine: (s) => log(s),
     write: (s) => log(s),
   }
   const transport = new Transport(port, false)
-  const loader = new ESPLoader({ transport, baudrate: baud, romBaudrate: 115200, terminal })
+  const loader = new Loader({ transport, baudrate: baud, romBaudrate: ROM_BAUD, terminal })
+  loader.waitMs = waitMs
+  if (onWait) loader.onWait = onWait
   try {
     let chip
     try {
       chip = await loader.main('default_reset')
     } catch (err) {
+      // The stub was running: the boot mode was right, a lower speed may help.
+      if (err instanceof BaudChangeError || loader.IS_STUB) throw err
       throw new BootModeError(err.message || String(err))
     }
     log(`Chip: ${chip}, upload speed ${baud} baud`)

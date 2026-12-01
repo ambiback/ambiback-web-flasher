@@ -3,7 +3,8 @@ import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
 import { loadManifest, loadParts } from '../firmware/catalog.js'
 import { defaultEntry, entryId, findEntry, testLabel } from '../firmware/versions.js'
-import { BootModeError, flashDevice } from '../serial/flasher.js'
+import { BootModeError, ROM_BAUD, flashDevice } from '../serial/flasher.js'
+import { forgetSlowBoards, hasSlowBoard, isSlowBoard, rememberSlowBoard } from '../serial/slowBoards.js'
 import { useDetectedDevice } from '../hooks.js'
 import WifiSetup from '../components/WifiSetup.jsx'
 import VersionOptions from '../components/VersionOptions.jsx'
@@ -30,6 +31,8 @@ export default function InstallPage() {
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState(null)
   const [note, setNote] = useState(null) // what to do when the device did not come back by itself
+  const [waiting, setWaiting] = useState(false) // for the BOOT and RESET buttons
+  const [, setSlowChanged] = useState(0)
   const [log, setLog] = useState([])
   const [showWifi, setShowWifi] = useState(true)
   const [changeWifi, setChangeWifi] = useState(false)
@@ -87,6 +90,7 @@ export default function InstallPage() {
     setLog([])
     setError(null)
     setNote(null)
+    setWaiting(false)
     setProgress(0)
     setPhase('running')
     setShowWifi(true)
@@ -100,25 +104,35 @@ export default function InstallPage() {
       setStatus(t('install.connecting'))
       addLine(`— flashing ${device.label} ${label} —`, 'sys')
       let booted = null
+      let slow = false
+      const usb = session.port.getInfo()
       const flash = (port) =>
         flashDevice(port, {
           parts,
-          baud: device.baud || 921600,
+          baud: isSlowBoard(deviceId, usb) ? ROM_BAUD : device.baud || 921600,
           flashMode: (device.flash && device.flash.mode) || 'dio',
           flashFreq: (device.flash && device.flash.freq) || '80m',
           eraseAll,
           log: append,
+          onWait: setWaiting,
+          onSlow: () => {
+            slow = true
+            setStatus(t('install.slow'))
+          },
           progress: (fraction, label) => {
             setProgress(fraction)
             setStatus(label === 'erase' ? t('install.erasing') : label === 'done' ? t('install.reconnecting') : `${t('install.writing')} ${label}…`)
           },
         })
       await session.withPortReleased(flash, { reset: true, beforeReset: () => (booted = monitor.waitForBoot(15000)) })
+      // Not before it worked: an unplugged cable looks the same.
+      if (slow) rememberSlowBoard(deviceId, usb)
       const back = await booted
       setNote(!session.isOpen ? 'install.noReconnect' : back ? null : 'install.noBoot')
       setPhase('done')
       setStatus(t('install.done'))
     } catch (err) {
+      setWaiting(false)
       if (err && err.name === 'NotFoundError') {
         // user closed the port chooser
         setPhase('idle')
@@ -201,6 +215,20 @@ export default function InstallPage() {
             <input type="checkbox" checked={eraseAll} onChange={(e) => setEraseAll(e.target.checked)} disabled={phase === 'running'} />
             {t('install.erase')}
           </label>
+          {hasSlowBoard(deviceId) && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked
+                onChange={() => {
+                  forgetSlowBoards(deviceId)
+                  setSlowChanged((n) => n + 1)
+                }}
+                disabled={phase === 'running'}
+              />
+              {t('install.slowOption')}
+            </label>
+          )}
         </details>
       </section>
 
@@ -219,6 +247,11 @@ export default function InstallPage() {
               {status} {phase === 'running' && progress > 0 ? `${Math.round(progress * 100)}%` : ''}
             </p>
           </div>
+        )}
+        {phase === 'running' && waiting && (
+          <p className="note" role="alert">
+            {t('install.holdBoot')}
+          </p>
         )}
         {phase === 'done' && note && <p className="note">{t(note)}</p>}
         {error && (
