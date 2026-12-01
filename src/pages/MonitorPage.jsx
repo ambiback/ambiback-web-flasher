@@ -5,6 +5,8 @@ import CrashReport from '../components/CrashReport.jsx'
 import DeviceActions from '../components/DeviceActions.jsx'
 import { decodeLine, formatAddr } from '../debug/backtrace.js'
 import { loadManifest } from '../firmware/catalog.js'
+import { defaultEntry, entryId, findEntry, testLabel } from '../firmware/versions.js'
+import VersionOptions from '../components/VersionOptions.jsx'
 
 const BAUDS = [9600, 57600, 115200, 230400, 460800, 921600]
 const VIEW_LINES = 1500
@@ -142,10 +144,10 @@ function SymbolPanel({ symbols, device }) {
   const [deviceId, setDeviceId] = useState('')
   const [error, setError] = useState(null)
 
-  const v = version || (versions && versions[0] && versions[0].version) || ''
+  const v = version || (versions && versions.length ? entryId(defaultEntry(versions)) : '')
 
   useEffect(() => {
-    const entry = versions && versions.find((x) => x.version === v)
+    const entry = findEntry(versions, v)
     if (!entry) return
     loadManifest(entry)
       .then((m) => setDevices(Object.entries(m.devices).map(([id, d]) => ({ id, label: d.label }))))
@@ -173,7 +175,7 @@ function SymbolPanel({ symbols, device }) {
       )}
       {symbols ? (
         <p className="small">
-          {t('symbols.loaded')} {symbols.deviceId} {symbols.version} ({symbols.map.symbols.length} symbols)
+          {t('symbols.loaded')} {symbols.deviceId} {symbols.entry.test ? testLabel(symbols.entry) : symbols.entry.version} ({symbols.map.symbols.length} symbols)
         </p>
       ) : (
         <p className="muted small">{t('symbols.none')}</p>
@@ -182,9 +184,7 @@ function SymbolPanel({ symbols, device }) {
       {versions && versions.length > 0 && (
         <div className="row wrap">
           <select value={v} onChange={(e) => setVersion(e.target.value)}>
-            {versions.map((x) => (
-              <option key={x.version}>{x.version}</option>
-            ))}
+            <VersionOptions versions={versions} />
           </select>
           <select value={deviceId} onChange={(e) => setDeviceId(e.target.value)}>
             <option value="">–</option>

@@ -4,9 +4,10 @@
 //   node scripts/fetch-firmware.mjs                    newest releases of ambiback/ambiback-firmware
 //   node scripts/fetch-firmware.mjs --count 3          keep only the 3 newest versions
 //   node scripts/fetch-firmware.mjs --zip build.zip    add a local ambiback-firmware-<version>.zip (CI artifact)
-//   node scripts/fetch-firmware.mjs --run 1234567890   add the "ambiback-firmware" artifact of a workflow run (needs gh CLI)
+//   node scripts/fetch-firmware.mjs --run 1234567890   add the "ambiback-firmware" artifact of a workflow run (needs a token)
+//   node scripts/fetch-firmware.mjs --prs              also the builds of pull requests with the label test-build (needs a token)
 //
-// GITHUB_TOKEN is used for API calls when set (higher rate limit).
+// GITHUB_TOKEN is used for API calls when set. Artifacts can only be downloaded with a token.
 
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -14,6 +15,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { BUILD_WORKFLOW, indexEntry, isTestFolder, prFolder, selectPulls, selectRun, sortEntries } from './prBuilds.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const outDir = join(root, 'public', 'firmware')
@@ -29,6 +31,7 @@ const repo = opt('--repo', 'ambiback/ambiback-firmware')
 const count = Number(opt('--count', '5'))
 const zips = all('--zip')
 const runs = all('--run')
+const pulls = args.includes('--prs')
 const skipReleases = args.includes('--no-releases') || zips.length > 0 || runs.length > 0
 
 mkdirSync(outDir, { recursive: true })
@@ -84,11 +87,12 @@ function addZip(zipFile, meta = {}) {
     const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
     verify(dir, manifest)
     if (meta.channel) manifest.channel = meta.channel
+    if (meta.test) manifest.test = meta.test
     writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2))
-    const dest = join(outDir, manifest.version)
+    const dest = join(outDir, meta.folder || manifest.version)
     rmSync(dest, { recursive: true, force: true })
     moveDir(dir, dest)
-    console.log(`added ${manifest.version} (${Object.keys(manifest.devices).length} devices)`)
+    console.log(`added ${meta.folder || manifest.version} (${Object.keys(manifest.devices).length} devices)`)
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
@@ -127,56 +131,90 @@ async function fetchReleases() {
   if (taken === 0) console.log(`no release of ${repo} has an ambiback-firmware-*.zip asset yet`)
 }
 
-function addRun(runId) {
+async function api(path) {
+  const headers = { 'User-Agent': 'ambiback-web-flasher', Accept: 'application/vnd.github+json' }
+  if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`
+  const res = await fetch(`https://api.github.com/repos/${repo}/${path}`, { headers })
+  if (!res.ok) throw new Error(`GitHub API ${res.status}: ${path}`)
+  return res.json()
+}
+
+// The artifact contains the same zip as a release. Downloading it needs a token, also for public repositories.
+async function addArtifact(run, folder, test) {
+  const { artifacts } = await api(`actions/runs/${run.id}/artifacts?name=ambiback-firmware`)
+  const artifact = artifacts.find((a) => a.name === 'ambiback-firmware' && !a.expired)
+  if (!artifact) throw new Error(`run ${run.id} has no ambiback-firmware artifact, or it has expired`)
   const tmp = mkdtempSync(join(tmpdir(), 'ambiback-run-'))
   try {
-    execFileSync('gh', ['run', 'download', runId, '--repo', repo, '--name', 'ambiback-firmware', '--dir', tmp], { stdio: 'inherit' })
-    const zip = readdirSync(tmp).find((n) => n.endsWith('.zip'))
-    if (zip) addZip(join(tmp, zip), { channel: 'dev' })
-    else {
-      // artifact already unpacked by gh
-      const dir = findManifestDir(tmp)
-      if (!dir) throw new Error('artifact has no manifest.json')
-      const manifest = JSON.parse(readFileSync(join(dir, 'manifest.json'), 'utf8'))
-      verify(dir, manifest)
-      manifest.channel = 'dev'
-      writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2))
-      const dest = join(outDir, manifest.version)
-      rmSync(dest, { recursive: true, force: true })
-      moveDir(dir, dest)
-      console.log(`added ${manifest.version} from run ${runId}`)
-    }
+    const file = join(tmp, 'artifact.zip')
+    await download(artifact.archive_download_url, file)
+    const dir = join(tmp, 'artifact')
+    extract(file, dir)
+    const inner = readdirSync(dir).find((n) => n.endsWith('.zip'))
+    addZip(inner ? join(dir, inner) : file, { channel: 'dev', folder, test })
   } finally {
     rmSync(tmp, { recursive: true, force: true })
   }
 }
 
-function compareVersions(a, b) {
-  const pa = a.split(/[.-]/).map((x) => (isNaN(x) ? x : Number(x)))
-  const pb = b.split(/[.-]/).map((x) => (isNaN(x) ? x : Number(x)))
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    if (pa[i] === pb[i]) continue
-    if (pa[i] === undefined) return -1
-    if (pb[i] === undefined) return 1
-    return pa[i] < pb[i] ? -1 : 1
+async function addRun(runId) {
+  const run = await api(`actions/runs/${runId}`)
+  await addArtifact(run, `run-${run.id}`, { run: run.id, title: run.display_title, commit: run.head_sha, url: run.html_url })
+}
+
+async function addPull(pull) {
+  const branch = encodeURIComponent(pull.head.ref)
+  const { workflow_runs: list } = await api(
+    `actions/workflows/${BUILD_WORKFLOW}/runs?event=pull_request&status=success&branch=${branch}&per_page=50`
+  )
+  const run = selectRun(list, pull, repo)
+  if (!run) throw new Error('no successful build')
+  await addArtifact(run, prFolder(pull, run), {
+    pr: pull.number,
+    title: pull.title,
+    commit: run.head_sha,
+    url: pull.html_url,
+  })
+}
+
+// A problem with a test build must never keep the releases from being published.
+async function fetchPulls() {
+  const warn = (text) => console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : 'warning: '}${text}`)
+  let pulls
+  try {
+    pulls = []
+    for (let page = 1; ; page++) {
+      const part = await api(`pulls?state=open&per_page=100&page=${page}`)
+      pulls.push(...part)
+      if (part.length < 100) break
+    }
+  } catch (e) {
+    return warn(`test builds not updated: ${e.message}`)
   }
-  return 0
+  for (const pull of selectPulls(pulls, repo)) {
+    try {
+      await addPull(pull)
+    } catch (e) {
+      warn(`no test build for pull request ${pull.number}: ${e.message}`)
+    }
+  }
 }
 
 function writeIndex() {
-  const versions = []
+  const entries = []
   for (const name of readdirSync(outDir)) {
     const file = join(outDir, name, 'manifest.json')
-    if (!existsSync(file)) continue
-    const m = JSON.parse(readFileSync(file, 'utf8'))
-    versions.push({ version: m.version, date: m.date || null, channel: m.channel || 'stable', core: m.core || null, path: `${name}/` })
+    if (existsSync(file)) entries.push(indexEntry(name, JSON.parse(readFileSync(file, 'utf8'))))
   }
-  versions.sort((a, b) => compareVersions(b.version, a.version))
+  const versions = sortEntries(entries)
   writeFileSync(join(outDir, 'index.json'), JSON.stringify({ schema: 1, versions }, null, 2))
-  console.log(`index.json: ${versions.map((v) => v.version).join(', ') || '(empty)'}`)
+  console.log(`index.json: ${versions.map((v) => v.path.slice(0, -1)).join(', ') || '(empty)'}`)
 }
 
+// Test builds of closed or unlabeled pull requests and of older commits go away.
+if (pulls) for (const name of readdirSync(outDir)) if (name.startsWith('pr-') && isTestFolder(name)) rmSync(join(outDir, name), { recursive: true, force: true })
 for (const z of zips) addZip(resolve(z), { channel: 'dev' })
-for (const r of runs) addRun(r)
+for (const r of runs) await addRun(r)
 if (!skipReleases) await fetchReleases()
+if (pulls) await fetchPulls()
 writeIndex()

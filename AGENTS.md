@@ -14,6 +14,10 @@ The firmware repo's `release-builds` workflow produces `ambiback-firmware-<versi
 
 Change both sides together when one of these changes. `src/firmware/catalog.js` and `scripts/fetch-firmware.mjs` read the manifest; `src/serial/ambiCommands.js` has the banner parser and commands.
 
+## Test builds
+
+`scripts/fetch-firmware.mjs --prs` publishes the newest build of open firmware pull requests with the label `test-build` in `firmware/pr-<number>-<run id>/`; the index entry has `test {pr, title, commit, url}`. Never publish builds of forks (`scripts/prBuilds.mjs`). A test build has the same version number as a release: identify entries by `entryId()` (`src/firmware/versions.js`), never by version, and preselect with `defaultEntry()`.
+
 ## Rules
 
 - Only one reader may own the serial port. Use `SerialSession.withPortReleased()` for esptool-js; never read the port elsewhere.

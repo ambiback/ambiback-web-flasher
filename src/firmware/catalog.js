@@ -1,8 +1,9 @@
 import { parseLines } from '../debug/lines.js'
+import { entryId } from './versions.js'
 
 // Firmware files are served from the same site under firmware/ (copied there by the deploy
 // workflow, see scripts/fetch-firmware.mjs). index.json lists the versions, each version
-// folder has the manifest.json made by the ambiback-firmware CI.
+// (and each test build of a pull request) has a folder with the manifest.json made by the ambiback-firmware CI.
 
 const BASE = new URL('firmware/', document.baseURI)
 
@@ -21,16 +22,17 @@ export async function loadIndex() {
 const manifestCache = new Map()
 
 export async function loadManifest(entry) {
-  if (!manifestCache.has(entry.version)) {
+  const id = entryId(entry)
+  if (!manifestCache.has(id)) {
     const base = new URL(entry.path, BASE)
     const promise = getJson(new URL('manifest.json', base)).then((m) => {
       if (m.schema !== 1) throw new Error('Unsupported manifest schema ' + m.schema)
-      return { ...m, baseUrl: base }
+      return { ...m, baseUrl: base, entryId: id }
     })
-    promise.catch(() => manifestCache.delete(entry.version))
-    manifestCache.set(entry.version, promise)
+    promise.catch(() => manifestCache.delete(id))
+    manifestCache.set(id, promise)
   }
-  return manifestCache.get(entry.version)
+  return manifestCache.get(id)
 }
 
 export async function sha256Hex(data) {

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
 import { loadManifest, loadParts } from '../firmware/catalog.js'
+import { defaultEntry, entryId, findEntry, testLabel } from '../firmware/versions.js'
 import { BootModeError, flashDevice } from '../serial/flasher.js'
 import { useDetectedDevice } from '../hooks.js'
 import WifiSetup from '../components/WifiSetup.jsx'
+import VersionOptions from '../components/VersionOptions.jsx'
 
 export default function InstallPage() {
   const { t } = useLang()
@@ -32,8 +34,9 @@ export default function InstallPage() {
   const [changeWifi, setChangeWifi] = useState(false)
   const logRef = useRef(null)
 
-  const selectedVersion = version || (versions && versions[0] && versions[0].version)
-  const entry = versions && versions.find((v) => v.version === selectedVersion)
+  const entry = findEntry(versions, version) || defaultEntry(versions)
+  // Right after a change of the version the old manifest is still there: never install that one.
+  const ready = manifest && entry && manifest.entryId === entryId(entry)
 
   useEffect(() => {
     if (!entry) return
@@ -67,7 +70,7 @@ export default function InstallPage() {
   }
 
   async function install() {
-    if (!device) return
+    if (!device || !ready) return
     const append = (s) => setLog((l) => [...l.slice(-500), s])
     setLog([])
     setError(null)
@@ -79,9 +82,10 @@ export default function InstallPage() {
     try {
       await session.ensurePort()
       const parts = await loadParts(manifest, deviceId, (name) => setStatus(`${t('install.download')} ${name}…`))
-      append(`Firmware ${manifest.version} for ${device.label}: ${parts.map((p) => p.name).join(', ')}`)
+      const label = entry.test ? `${manifest.version} ${testLabel(entry)}` : manifest.version
+      append(`Firmware ${label} for ${device.label}: ${parts.map((p) => p.name).join(', ')}`)
       setStatus(t('install.connecting'))
-      addLine(`— flashing ${device.label} ${manifest.version} —`, 'sys')
+      addLine(`— flashing ${device.label} ${label} —`, 'sys')
       await session.withPortReleased((port) =>
         flashDevice(port, {
           parts,
@@ -162,17 +166,19 @@ export default function InstallPage() {
         <div className="row wrap">
           <label className="inline">
             {t('install.version')}
-            <select value={selectedVersion} onChange={(e) => setVersion(e.target.value)} disabled={phase === 'running'}>
-              {versions.map((v, i) => (
-                <option key={v.version} value={v.version}>
-                  {v.version}
-                  {v.date ? ` (${v.date})` : ''}
-                  {i === 0 ? ` – ${t('install.latest')}` : ''}
-                </option>
-              ))}
+            <select value={entryId(entry)} onChange={(e) => setVersion(e.target.value)} disabled={phase === 'running'}>
+              <VersionOptions versions={versions} />
             </select>
           </label>
         </div>
+        {entry.test && (
+          <p className="note">
+            {t('install.testNote')}{' '}
+            <a href={entry.test.url} target="_blank" rel="noreferrer">
+              {t('install.testLink')}
+            </a>
+          </p>
+        )}
         <details>
           <summary>{t('install.options')}</summary>
           <label className="check">
@@ -184,7 +190,7 @@ export default function InstallPage() {
 
       <section className="card">
         <h2>{t('install.step3')}</h2>
-        <button className="primary big" onClick={install} disabled={!device || phase === 'running'}>
+        <button className="primary big" onClick={install} disabled={!device || !ready || phase === 'running'}>
           {phase === 'done' ? t('install.again') : phase === 'error' ? t('install.retry') : t('install.start')}
         </button>
         {!device && <p className="muted small">{t('install.selectDevice')}</p>}
