@@ -171,6 +171,11 @@ select {
   padding: 8px 10px;
   min-width: 0;
 }
+/* Long entries (test builds) must not make the page wider than a phone. */
+select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
 
 label {
   display: flex;
@@ -178,6 +183,7 @@ label {
   gap: 4px;
 }
 label.inline {
+  min-width: 0;
   flex-direction: row;
   align-items: center;
   gap: 8px;
