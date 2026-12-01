@@ -1,0 +1,19 @@
+src/index.css
+  s_b7dd877a88e912::t_8d5ea9fd43d623 174-178,186
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb67c590d727f757327cc1dbeef18d9f498643fb",
+  "prompts": {},
+  "sessions": {
+    "s_b7dd877a88e912": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "36f8af98-8349-4f94-ae26-769aa064b35b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
