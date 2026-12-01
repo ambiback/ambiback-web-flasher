@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
 import { wifiCommand } from '../serial/ambiCommands.js'
@@ -16,20 +16,19 @@ export default function WifiSetup({ waitForBoot = false, onSkip, skipLabel }) {
   const [networks, setNetworks] = useState([])
   const [busy, setBusy] = useState(null) // scan | connect
   const [result, setResult] = useState(null) // { ok, urls?, legacy?, error? }
-  const probed = useRef(false)
 
   useEffect(() => {
-    if (probed.current) return
-    probed.current = true
+    let cancelled = false
     ;(async () => {
       try {
         if (!session.isOpen) await session.open(115200)
         // After flashing the device boots for a few seconds before Improv answers.
         const tries = waitForBoot ? 5 : 2
-        for (let i = 0; i < tries; i++) {
+        // Stops when the panel is gone, for example because another installation began.
+        for (let i = 0; i < tries && !cancelled; i++) {
           try {
             await improv.getState(1500)
-            setMode('improv')
+            if (!cancelled) setMode('improv')
             return
           } catch {
             await sleep(500)
@@ -38,8 +37,11 @@ export default function WifiSetup({ waitForBoot = false, onSkip, skipLabel }) {
       } catch {
         /* no port */
       }
-      setMode('legacy')
+      if (!cancelled) setMode('legacy')
     })()
+    return () => {
+      cancelled = true
+    }
   }, [session, improv, waitForBoot])
 
   async function scan() {

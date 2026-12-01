@@ -64,13 +64,15 @@ export class ImprovClient {
     this.waiters = keep
   }
 
-  wait(kind, timeoutMs, extra = {}) {
+  // sent: promise of the write that asks the question. When it fails there will be no answer.
+  wait(kind, timeoutMs, extra, sent) {
     return new Promise((resolve, reject) => {
       const w = { kind, ...extra }
-      const timer = setTimeout(() => {
+      const fail = (err) => {
         this.waiters = this.waiters.filter((x) => x !== w)
-        reject(new Error('timeout'))
-      }, timeoutMs)
+        w.reject(err)
+      }
+      const timer = setTimeout(() => fail(new Error('timeout')), timeoutMs)
       w.resolve = (v) => {
         clearTimeout(timer)
         resolve(v)
@@ -80,6 +82,7 @@ export class ImprovClient {
         reject(e)
       }
       this.waiters.push(w)
+      sent.catch(fail)
     })
   }
 
@@ -88,9 +91,7 @@ export class ImprovClient {
   }
 
   async rpc(command, strings, kind, timeoutMs) {
-    const p = this.wait(kind, timeoutMs, { command })
-    await this.session.write(buildRpc(command, strings))
-    return p
+    return this.wait(kind, timeoutMs, { command }, this.session.write(buildRpc(command, strings)))
   }
 
   // Resolves with the state, rejects with "timeout" when the firmware has no Improv.
