@@ -14,10 +14,12 @@ export const isWebSerialSupported = () => typeof navigator !== 'undefined' && 's
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export class SerialSession {
-  constructor() {
+  constructor(wait = sleep) {
+    this.sleep = wait
     this.port = null
     this.baud = 115200
     this.isOpen = false
+    this.busy = false // another owner has the port (withPortReleased)
     this.reader = null
     this.readLoopDone = null
     this.dataListeners = new Set()
@@ -36,7 +38,7 @@ export class SerialSession {
 
   emitState(extra = {}) {
     const info = this.port ? this.port.getInfo() : null
-    const state = { hasPort: !!this.port, isOpen: this.isOpen, baud: this.baud, info, ...extra }
+    const state = { hasPort: !!this.port, isOpen: this.isOpen, baud: this.baud, busy: this.busy, info, ...extra }
     for (const fn of this.stateListeners) fn(state)
   }
 
@@ -54,14 +56,21 @@ export class SerialSession {
   }
 
   async open(baud = this.baud) {
+    if (this.busy) throw new Error('The port is busy')
+    await this.openNow(baud)
+  }
+
+  async openNow(baud) {
     await this.ensurePort()
     if (this.isOpen) {
       if (baud === this.baud) return
       await this.close()
     }
+    await this.readLoopDone // may still be releasing a lost device
     this.baud = baud
     await this.port.open({ baudRate: baud, bufferSize: 8192 })
     this.isOpen = true
+    this.busy = false
     this.readLoopDone = this.readLoop()
     this.emitState()
   }
@@ -77,19 +86,25 @@ export class SerialSession {
         }
       } catch (err) {
         // Framing/parity errors are recoverable; a lost device is not.
-        if (err && err.name === 'NetworkError') {
-          this.isOpen = false
-          this.emitState({ error: 'disconnected' })
-        }
+        if (err && err.name === 'NetworkError') break
       } finally {
         this.reader.releaseLock()
         this.reader = null
       }
     }
+    // Not stopped by close(): the device is gone. Release the port, else it cannot be opened again.
+    if (this.isOpen) {
+      this.isOpen = false
+      await this.port?.close().catch(() => {})
+      this.emitState({ error: 'disconnected' })
+    }
   }
 
   async close() {
-    if (!this.port || !this.isOpen) return
+    if (!this.port || !this.isOpen) {
+      await this.readLoopDone
+      return
+    }
     this.isOpen = false
     try {
       if (this.reader) await this.reader.cancel()
@@ -106,8 +121,9 @@ export class SerialSession {
   }
 
   async forget() {
+    const port = this.port
     await this.close()
-    this.port = null
+    if (this.port === port) this.port = null
     this.emitState()
   }
 
@@ -133,22 +149,63 @@ export class SerialSession {
   async hardReset() {
     if (!this.isOpen) await this.open()
     await this.port.setSignals({ dataTerminalReady: false, requestToSend: true })
-    await sleep(120)
+    await this.sleep(120)
     await this.port.setSignals({ dataTerminalReady: false, requestToSend: false })
   }
 
-  // Close our reader, let fn use the raw port (esptool-js opens it itself), then reopen.
-  async withPortReleased(fn, reopenBaud = 115200) {
-    await this.ensurePort()
-    await this.close()
-    this.emitState({ busy: true })
-    try {
-      return await fn(this.port)
-    } finally {
-      this.emitState({ busy: false })
+  // Opens the port again after another owner used it. Windows may need a moment to release it, and
+  // some boards drop off the USB bus on a reset: then the port comes back as a new object.
+  async reopen(baud, info, tries = 20) {
+    for (let i = 0; ; i++) {
       try {
-        await this.open(reopenBaud)
+        await this.findPort(info)
+        await this.openNow(baud)
+        return
+      } catch (err) {
+        if (i + 1 >= tries) throw err
+        // Still open on the browser side, although its owner is done with it
+        if (err && err.name === 'InvalidStateError' && this.port) await this.port.close().catch(() => {})
+        await this.sleep(500)
+      }
+    }
+  }
+
+  async findPort(info) {
+    if (this.port && this.port.connected !== false) return
+    const ports = await navigator.serial.getPorts()
+    const same = ports.filter((p) => {
+      const i = p.getInfo()
+      return p.connected !== false && i.usbVendorId === info.usbVendorId && i.usbProductId === info.usbProductId
+    })
+    // With two boards of the same kind it is not clear which one it is.
+    if (same.length !== 1) throw new Error('The device is not connected')
+    this.port = same[0]
+  }
+
+  // Close our reader, let fn use the raw port (esptool-js opens it itself), then reopen.
+  // With reset the device starts again while we are already listening, so nothing is missed;
+  // beforeReset is called right before that.
+  async withPortReleased(fn, { baud = 115200, reset = false, beforeReset } = {}) {
+    await this.ensurePort()
+    const info = this.port.getInfo()
+    await this.close()
+    this.busy = true
+    this.emitState()
+    let ok = false
+    try {
+      const result = await fn(this.port)
+      ok = true
+      return result
+    } finally {
+      try {
+        // After a failure do not keep the user waiting for the error message.
+        await this.reopen(baud, info, ok ? 20 : 4)
+        if (ok && reset) {
+          beforeReset?.()
+          await this.hardReset()
+        }
       } catch {
+        this.busy = false
         this.emitState({ error: 'reopen' })
       }
     }

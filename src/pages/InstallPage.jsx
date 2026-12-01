@@ -10,14 +10,14 @@ import VersionOptions from '../components/VersionOptions.jsx'
 
 export default function InstallPage() {
   const { t } = useLang()
-  const { session, versions, versionsError, addLine, device: connected } = useSerial()
+  const { session, versions, versionsError, addLine, monitor, portState, device: connected } = useSerial()
   const detected = useDetectedDevice()
   const [picking, setPicking] = useState(false)
-  const [chosenHere, setChosenHere] = useState(false)
+  const [adopted, setAdopted] = useState(null) // detected device that was taken over
   const [version, setVersion] = useState(null)
   const [manifest, setManifest] = useState(null)
   const [manifestError, setManifestError] = useState(null)
-  const [savedId, setDeviceId] = useState(() => {
+  const [deviceId, setDeviceId] = useState(() => {
     try {
       return localStorage.getItem('device') || null
     } catch {
@@ -29,10 +29,25 @@ export default function InstallPage() {
   const [status, setStatus] = useState('')
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState(null)
+  const [note, setNote] = useState(null) // what to do when the device did not come back by itself
   const [log, setLog] = useState([])
   const [showWifi, setShowWifi] = useState(true)
   const [changeWifi, setChangeWifi] = useState(false)
   const logRef = useRef(null)
+
+  // The device is back: what the note asks for is done.
+  if (note && connected.version) setNote(null)
+
+  // A newly detected device replaces the choice and closes the list. Once per connection, so that
+  // another type can still be chosen by hand afterwards.
+  const detectedId = detected ? detected.id : null
+  if (phase !== 'running' && adopted !== detectedId) {
+    setAdopted(detectedId)
+    if (detectedId) {
+      setDeviceId(detectedId)
+      setPicking(false)
+    }
+  }
 
   const entry = findEntry(versions, version) || defaultEntry(versions)
   // Right after a change of the version the old manifest is still there: never install that one.
@@ -53,14 +68,11 @@ export default function InstallPage() {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [log])
 
-  // The connected device wins over the one remembered from the last visit.
-  const deviceId = !chosenHere && detected ? detected.id : savedId
   const devices = manifest ? Object.entries(manifest.devices) : []
   const device = manifest && deviceId ? manifest.devices[deviceId] : null
 
   function chooseDevice(id) {
     setDeviceId(id)
-    setChosenHere(true)
     setPicking(false)
     try {
       localStorage.setItem('device', id)
@@ -74,6 +86,7 @@ export default function InstallPage() {
     const append = (s) => setLog((l) => [...l.slice(-500), s])
     setLog([])
     setError(null)
+    setNote(null)
     setProgress(0)
     setPhase('running')
     setShowWifi(true)
@@ -86,7 +99,8 @@ export default function InstallPage() {
       append(`Firmware ${label} for ${device.label}: ${parts.map((p) => p.name).join(', ')}`)
       setStatus(t('install.connecting'))
       addLine(`— flashing ${device.label} ${label} —`, 'sys')
-      await session.withPortReleased((port) =>
+      let booted = null
+      const flash = (port) =>
         flashDevice(port, {
           parts,
           baud: device.baud || 921600,
@@ -96,10 +110,12 @@ export default function InstallPage() {
           log: append,
           progress: (fraction, label) => {
             setProgress(fraction)
-            setStatus(label === 'erase' ? t('install.erasing') : label === 'done' ? t('install.done') : `${t('install.writing')} ${label}…`)
+            setStatus(label === 'erase' ? t('install.erasing') : label === 'done' ? t('install.reconnecting') : `${t('install.writing')} ${label}…`)
           },
         })
-      )
+      await session.withPortReleased(flash, { reset: true, beforeReset: () => (booted = monitor.waitForBoot(15000)) })
+      const back = await booted
+      setNote(!session.isOpen ? 'install.noReconnect' : back ? null : 'install.noBoot')
       setPhase('done')
       setStatus(t('install.done'))
     } catch (err) {
@@ -204,6 +220,7 @@ export default function InstallPage() {
             </p>
           </div>
         )}
+        {phase === 'done' && note && <p className="note">{t(note)}</p>}
         {error && (
           <div className="error-box">
             <strong>{t('install.failed')}:</strong> {error.message}
@@ -220,7 +237,7 @@ export default function InstallPage() {
         )}
       </section>
 
-      {phase === 'done' && showWifi && (
+      {phase === 'done' && showWifi && portState.isOpen && (
         <section className="card">
           <h2>{t('wifi.title')}</h2>
           {connected.phase === 'online' && !changeWifi ? (

@@ -68,8 +68,8 @@ async function flashOnce(port, { parts, baud, flashMode, flashFreq, eraseAll, lo
       },
     })
     progress(1, 'done')
-    log('Resetting the device…')
-    await loader.after('hard_reset')
+    // No loader.after('hard_reset'): it only releases RTS and does not reset the chip.
+    // SerialSession.withPortReleased({ reset: true }) does it when the port is open for reading again.
   } finally {
     try {
       await transport.disconnect()

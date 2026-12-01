@@ -22,11 +22,13 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 ## Install the firmware
 
 1. Plug the ESP32 into the computer.
-2. Open the web flasher and pick your device from the pictures. If AmbiBack firmware already runs on it, press **Connect device** and the page detects the type.
+2. Open the web flasher and pick your device from the pictures. If AmbiBack firmware already runs on it, press **Connect device** and the page detects and selects the type by itself.
 3. Keep the newest version, or pick an older one. **Test builds** at the end of the list are unreleased changes, see [below](#test-builds).
 4. Press **Install firmware** and choose the USB port in the browser's list.
-5. Wait until the progress bar is full. The device restarts.
-6. Enter your Wi-Fi name and password, press **Connect**. The page shows the address of the device when it is online.
+5. Wait until the page says **Firmware installed**. It restarts the device, reconnects and receives its output by itself. If that does not work, the page says what to do.
+6. Enter your Wi-Fi name and password, press **Connect**. The page shows the address of the device when it is online. If the device still knows your Wi-Fi, it goes online by itself.
+
+![After the installation](docs/screenshots/install-done.png)
 
 Tick **Erase the whole flash first** only if the device behaves strangely after an update. It removes all saved settings, including Wi-Fi.
 
@@ -40,7 +42,7 @@ Maintainers: give the pull request the label `test-build`. Its newest successful
 
 ## Device status
 
-After **Connect device** the page asks the device what it is. The bar at the top shows type, name, firmware version and Wi-Fi state on every tab. As soon as the device has an address, the **Open** button leads to its web interface. After a restart the page waits until the device is back on Wi-Fi and finds the address again.
+After **Connect device** the page asks the device what it is. The bar at the top shows type, name, firmware version and Wi-Fi state on every tab. The same happens after an installation. As soon as the device has an address, the **Open** button leads to its web interface. After a restart the page waits until the device is back on Wi-Fi and finds the address again.
 
 ## Serial monitor
 
@@ -69,6 +71,8 @@ This works automatically for firmware published on this site: the page recognize
 | The port list is empty | Try another cable and USB port. Install the CP210x or CH340 driver (Windows). Close other programs that use the port: Arduino IDE, AmbiBack USB Flasher, serial terminals. |
 | "The ESP32 did not answer" | Some camera boards have no automatic boot mode. Hold **BOOT** (IO0), press and release **RESET** (EN), release **BOOT**, then start again. |
 | Flashing stops in the middle | The flasher retries at lower speeds by itself. If it still fails, try a shorter cable or a USB port directly on the computer. |
+| "The USB port could not be opened again" | The firmware is installed. Close other programs that use the port, unplug the device, plug it in and press **Connect device**. |
+| "The device did not restart by itself" | The firmware is installed. Press **RESET** on the device. |
 | Wi-Fi does not connect | Check name and password (case matters). The ESP32 only supports 2.4 GHz networks. |
 | "This browser cannot access USB serial ports" | Use Chrome, Edge or Opera on a desktop computer. |
 

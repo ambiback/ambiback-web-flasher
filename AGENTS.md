@@ -20,7 +20,7 @@ Change both sides together when one of these changes. `src/firmware/catalog.js` 
 
 ## Rules
 
-- Only one reader may own the serial port. Use `SerialSession.withPortReleased()` for esptool-js; never read the port elsewhere.
+- Only one reader may own the serial port. After flashing, `withPortReleased(fn, { reset: true })` reopens the port and then resets the chip (do not use `loader.after()`). Use `SerialSession.withPortReleased()` for esptool-js; never read the port elsewhere.
 - Every user-visible text goes through `t()` in `src/i18n.jsx`, in English and German.
 - Keep protocol code free of React and covered by `test/*.test.js` (`npm test`).
 - Before committing: `npm run lint && npm test && npm run build`.

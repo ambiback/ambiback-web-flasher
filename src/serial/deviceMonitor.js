@@ -113,14 +113,15 @@ export class DeviceMonitor {
     this.unanswered++
     this.info = null
     Promise.resolve(this.ask(this.unanswered)).catch(() => {})
-    this.schedule(this.state.ip ? POLL_ONLINE : this.polls < FAST_POLLS ? POLL_FAST : POLL_SLOW)
+    this.schedule(this.state.ip && this.state.define ? POLL_ONLINE : this.polls < FAST_POLLS ? POLL_FAST : POLL_SLOW)
   }
 
   gotIp(ip) {
     const good = validIp(ip)
     if (good) {
       this.set({ ip: good, phase: 'online' })
-      if (this.running) this.schedule(POLL_ONLINE)
+      // The log may tell the IP before the device answered which type it is: keep asking then.
+      if (this.running && this.state.define) this.schedule(POLL_ONLINE)
     } else this.set({ ip: null, phase: 'offline' })
   }
 
