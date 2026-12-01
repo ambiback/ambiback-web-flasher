@@ -1,3 +1,5 @@
+import { parseLines } from '../debug/lines.js'
+
 // Firmware files are served from the same site under firmware/ (copied there by the deploy
 // workflow, see scripts/fetch-firmware.mjs). index.json lists the versions, each version
 // folder has the manifest.json made by the ambiback-firmware CI.
@@ -59,7 +61,17 @@ export async function loadParts(manifest, deviceId, onFile = () => {}) {
 export async function loadSymbols(manifest, deviceId) {
   const device = manifest.devices[deviceId]
   if (!device || !device.symbols) return null
-  return getJson(new URL(device.symbols, manifest.baseUrl))
+  const [map, lines] = await Promise.all([
+    getJson(new URL(device.symbols, manifest.baseUrl)),
+    // Optional (releases up to 0.5.231 have none); function names work without it.
+    device.lines
+      ? getJson(new URL(device.lines, manifest.baseUrl))
+          .then(parseLines)
+          .catch(() => null)
+      : null,
+  ])
+  map.lines = lines && lines.buildId === map.buildId ? lines : null
+  return map
 }
 
 // Map the device define printed in the boot banner (e.g. ESP32_NAKED) to the manifest id.

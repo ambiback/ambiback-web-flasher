@@ -10,7 +10,7 @@
 
 ## Status
 
-- Neues Projekt. Flashen, Monitor und WLAN-Einrichtung wurden **noch nicht mit echter Hardware getestet**.
+- Neues Projekt. Flashen und Neustart funktionieren mit echter Hardware. Gerätestatus, WLAN-Einrichtung und Absturzbericht wurden bisher **nur mit einem simulierten Gerät getestet**.
 - AmbiBack-Geräte werden seit etwa fünf Jahren nicht mehr verkauft. Das Tool ist für DIY-Nutzung gedacht, ohne Produkt-Support. Mehr unter [ambiback.de](https://www.ambiback.de/).
 
 ## Voraussetzungen
@@ -22,7 +22,7 @@
 ## Firmware installieren
 
 1. ESP32 an den Computer anschließen.
-2. Web Flasher öffnen und das Gerät anhand der Bilder wählen.
+2. Web Flasher öffnen und das Gerät anhand der Bilder wählen. Läuft darauf schon AmbiBack-Firmware, **Gerät verbinden** drücken, dann erkennt die Seite den Typ.
 3. Die neueste Version lassen oder eine ältere wählen.
 4. **Firmware installieren** drücken und den USB-Port in der Liste des Browsers wählen.
 5. Warten, bis der Fortschrittsbalken voll ist. Das Gerät startet neu.
@@ -30,19 +30,29 @@
 
 **Zuerst den ganzen Flash löschen** nur ankreuzen, wenn sich das Gerät nach einem Update seltsam verhält. Dabei gehen alle Einstellungen verloren, auch das WLAN.
 
+## Gerätestatus
+
+Nach **Gerät verbinden** fragt die Seite das Gerät ab. Die Leiste oben zeigt auf jedem Reiter Typ, Name, Firmware-Version und WLAN-Zustand. Sobald das Gerät eine Adresse hat, führt **Öffnen** zu seiner Weboberfläche. Nach einem Neustart wartet die Seite, bis das Gerät wieder im WLAN ist, und findet die Adresse erneut.
+
 ## Serieller Monitor
 
-Der Reiter **Serieller Monitor** zeigt, was das Gerät ausgibt. Filtern, Pausieren, Zeitstempel und Speichern als Textdatei sind möglich.
+Der Reiter **Serieller Monitor** zeigt, was das Gerät ausgibt. Filtern, Pausieren, Zeitstempel und Speichern als Textdatei sind möglich. Auch Neustart, WLAN-Einrichtung und das Zurücksetzen aller Einstellungen (mit Rückfrage) gehen von hier aus. WLAN-Passwörter in Debug-Ausgaben werden unkenntlich gemacht.
 
-Stürzt das Gerät ab, zeigt der Monitor zu jeder Adresse des Backtrace die Funktion und die Quellzeile. Bei Firmware von dieser Seite geht das automatisch: Das Gerät gibt beim Start seine Version aus, und der Monitor lädt die passende Symboltabelle. Version und Gerät lassen sich auch von Hand wählen.
+### Absturzbericht
 
-![Ausgewerteter Absturz](docs/screenshots/monitor-crash.png)
+Stürzt das Gerät ab, erscheint ein Bericht mit verständlicher Ursache und der Aufrufliste mit Funktionsnamen und Quelldateien. **Bericht kopieren** kopiert ihn für eine Fehlermeldung. Bei Firmware nach 0.5.231 steht zu jedem Aufruf die genaue Quellzeile. Bei älterer Firmware und beim vorkompilierten WLAN-Code von Espressif zeigt der Bericht den Anfang der Funktion und schreibt das dazu.
+
+Bei Firmware von dieser Seite geht das automatisch: Die Seite erkennt Version und Gerät und lädt die passenden Symbole. Weicht der Build ab, steht das im Bericht. Unter **Absturz-Auswertung** lassen sich Version und Gerät von Hand wählen.
+
+![Absturzbericht](docs/screenshots/monitor-crash.png)
 
 ## Reiter Gerät
 
-- **Info anzeigen**, **LED-Test**, **Neustart**, **Hardware-Reset**, **Werkseinstellungen** (mit Rückfrage)
-- **Improv-Geräteinfo**: Firmware, Version, Chip und Name, bei Firmware mit Improv-Unterstützung
+- **Geräteinformationen**: Typ, Name, Firmware, Build, ID, MAC- und IP-Adresse
 - **WLAN-Einstellungen**: WLAN jederzeit setzen oder ändern
+- **Aktionen**: Neustart, LED-Test, Neustart per Befehl, Einstellungen zurücksetzen (mit Rückfrage)
+
+![Reiter Gerät](docs/screenshots/device.png)
 
 ## Fehlerbehebung
 

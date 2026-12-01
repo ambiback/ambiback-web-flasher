@@ -5,10 +5,15 @@ export class ImprovClient {
     this.session = session
     this.state = null
     this.error = ImprovError.NONE
+    this.onStatus = null // ({ state?, url?, version?, name? }) for every answer
     this.waiters = []
     this.scanResults = null
     this.parser = new ImprovParser((p) => this.handle(p))
     this.unsubscribe = session.onData((bytes) => this.parser.push(bytes))
+  }
+
+  listen(fn) {
+    this.onStatus = fn
   }
 
   dispose() {
@@ -20,6 +25,7 @@ export class ImprovClient {
   handle({ type, data }) {
     if (type === PacketType.CURRENT_STATE) {
       this.state = data[0]
+      if (this.onStatus && this.state === State.READY) this.onStatus({ state: this.state })
       this.resolve((w) => w.kind === 'state' || (w.kind === 'provisioned' && this.state === State.PROVISIONED), this.state)
     } else if (type === PacketType.ERROR_STATE) {
       this.error = data[0]
@@ -42,6 +48,9 @@ export class ImprovClient {
         }
         return
       }
+      if (this.onStatus && result.command === Command.GET_INFO) this.onStatus({ version: result.strings[1], name: result.strings[3] })
+      if (this.onStatus && (result.command === Command.GET_STATE || result.command === Command.WIFI_SETTINGS))
+        this.onStatus({ url: result.strings[0] })
       this.resolve((w) => w.kind === 'rpc' && w.command === result.command, result.strings)
     }
   }
@@ -72,6 +81,10 @@ export class ImprovClient {
       }
       this.waiters.push(w)
     })
+  }
+
+  get isBusy() {
+    return this.waiters.length > 0
   }
 
   async rpc(command, strings, kind, timeoutMs) {

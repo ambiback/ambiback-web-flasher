@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLang } from './i18n.jsx'
+import StatusCard from './components/StatusCard.jsx'
 import { useSerial } from './SerialContext.jsx'
 import { isWebSerialSupported } from './serial/port.js'
 import InstallPage from './pages/InstallPage.jsx'
@@ -20,6 +21,7 @@ function initialTab() {
 export default function App() {
   const { t, lang, setLang } = useLang()
   const [tab, setTab] = useState(initialTab)
+  const { crashes } = useSerial()
   const supported = isWebSerialSupported()
 
   function choose(id) {
@@ -50,7 +52,13 @@ export default function App() {
 
       {supported && (
         <>
-          <PortBar />
+          <StatusCard onInstall={() => choose('install')} />
+          {crashes.length > 0 && tab !== 'monitor' && (
+            <div className="error-box crash-banner" role="alert">
+              <span>{t('crash.banner')}</span>
+              <button onClick={() => choose('monitor')}>{t('crash.show')}</button>
+            </div>
+          )}
           <nav className="tabs" role="tablist">
             {TABS.map((x) => (
               <button key={x.id} role="tab" aria-selected={tab === x.id} className={tab === x.id ? 'active' : ''} onClick={() => choose(x.id)}>
@@ -59,7 +67,11 @@ export default function App() {
             ))}
           </nav>
           <main>
-            <Page />
+            {/* The install page stays mounted: its progress must survive a look at the monitor. */}
+            <div hidden={tab !== 'install'}>
+              <InstallPage />
+            </div>
+            {tab !== 'install' && <Page />}
           </main>
         </>
       )}
@@ -71,59 +83,6 @@ export default function App() {
         <a href="https://github.com/ambiback/ambiback-firmware">AmbiBack {t('footer.firmware')}</a> ·{' '}
         <a href="https://github.com/ambiback/ambiback-web-flasher">Source</a> · v{__APP_VERSION__}
       </footer>
-    </div>
-  )
-}
-
-const KNOWN_VENDORS = { 0x10c4: 'Silicon Labs CP210x', 0x1a86: 'WCH CH340', 0x0403: 'FTDI', 0x303a: 'Espressif USB' }
-
-function PortBar() {
-  const { t } = useLang()
-  const { session, portState } = useSerial()
-  const [error, setError] = useState(null)
-
-  async function connect() {
-    setError(null)
-    try {
-      await session.requestPort()
-      await session.open(115200)
-    } catch (e) {
-      if (e.name !== 'NotFoundError') setError(e.message)
-    }
-  }
-
-  const info = portState.info
-  const name = info && info.usbVendorId ? KNOWN_VENDORS[info.usbVendorId] || `USB ${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)}` : ''
-
-  let stateText = t('port.none')
-  let dot = 'off'
-  if (portState.busy) {
-    stateText = t('port.busy')
-    dot = 'busy'
-  } else if (portState.isOpen) {
-    stateText = `${t('port.connected')} · ${portState.baud} baud`
-    dot = 'on'
-  } else if (portState.hasPort) {
-    stateText = t('port.closed')
-  }
-
-  return (
-    <div className="portbar">
-      <span className={`dot ${dot}`} aria-hidden="true" />
-      <span className="grow">
-        {stateText}
-        {name && <span className="muted"> · {name}</span>}
-        {portState.error === 'disconnected' && <span className="error"> · {t('port.lost')}</span>}
-      </span>
-      <button onClick={connect} disabled={portState.busy}>
-        {portState.hasPort ? t('port.change') : t('port.connect')}
-      </button>
-      {portState.hasPort && (
-        <button className="secondary" onClick={() => session.forget()} disabled={portState.busy}>
-          {t('port.disconnect')}
-        </button>
-      )}
-      {error && <span className="error small">{error}</span>}
     </div>
   )
 }

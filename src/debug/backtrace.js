@@ -1,6 +1,8 @@
 // Decode ESP32 crash output with a symbol map made by the firmware CI (build/make-symbols.py).
 // symbols.json: { version, buildId, device, symbols: [[start, size, function, "file:line"], ...] } sorted by start.
 
+import { lookupLine } from './lines.js'
+
 const ADDR_RE = /0x[0-9a-fA-F]{8}/g
 
 // Lines with code addresses worth decoding.
@@ -38,11 +40,18 @@ export function lookup(symbols, addr) {
   return { name, location, offset: addr - start }
 }
 
+// Function and place in the source. exact: the line of the address itself, not of the function start.
+export function resolve(map, addr) {
+  const sym = map ? lookup(map.symbols, addr) : null
+  const line = map && map.lines ? lookupLine(map.lines, addr) : null
+  return { addr, sym, location: line || (sym && sym.location) || null, exact: !!line }
+}
+
 export function decodeLine(map, line) {
   if (!map) return []
   return extractAddresses(line)
     .filter(isCodeAddress)
-    .map((addr) => ({ addr, sym: lookup(map.symbols, addr) }))
+    .map((addr) => resolve(map, addr))
 }
 
 export function formatAddr(addr) {
