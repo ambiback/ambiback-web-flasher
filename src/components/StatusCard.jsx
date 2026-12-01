@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
 import { useDetectedDevice } from '../hooks.js'
+import { releases } from '../firmware/versions.js'
 
 const KNOWN_VENDORS = { 0x10c4: 'Silicon Labs CP210x', 0x1a86: 'WCH CH340', 0x0403: 'FTDI', 0x303a: 'Espressif USB' }
 
@@ -27,7 +28,7 @@ export default function StatusCard({ onInstall }) {
       ? KNOWN_VENDORS[info.usbVendorId] || `USB ${info.usbVendorId.toString(16)}:${(info.usbProductId || 0).toString(16)}`
       : ''
   const open = portState.isOpen && !portState.busy
-  const newest = versions && versions[0] && versions[0].version
+  const newest = (releases(versions)[0] || {}).version
   const update = open && device.version && newest && isNewer(newest, device.version)
 
   let dot = 'off'

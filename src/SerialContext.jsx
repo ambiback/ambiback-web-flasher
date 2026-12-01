@@ -8,6 +8,7 @@ import { DeviceMonitor } from './serial/deviceMonitor.js'
 import { CrashCollector } from './debug/crash.js'
 import { LogStore } from './logStore.js'
 import { findDeviceByDefine, loadIndex, loadManifest, loadSymbols } from './firmware/catalog.js'
+import { findEntry, findRunningEntry } from './firmware/versions.js'
 
 const SerialContext = createContext(null)
 
@@ -36,7 +37,7 @@ export function SerialProvider({ children }) {
   const [portState, setPortState] = useState({ hasPort: false, isOpen: false, baud: 115200 })
   const [versions, setVersions] = useState(null)
   const [versionsError, setVersionsError] = useState(null)
-  const [symbols, setSymbols] = useState(null) // { map, deviceId, version }
+  const [symbols, setSymbols] = useState(null) // { map, deviceId, entry }
   const logVersion = useSyncExternalStore(log.subscribe, log.getVersion)
 
   useEffect(() => {
@@ -49,14 +50,14 @@ export function SerialProvider({ children }) {
   }, [])
 
   const loadSymbolsFor = useCallback(
-    async (version, deviceId) => {
-      const entry = (versions || []).find((v) => v.version === version)
-      if (!entry) throw new Error('Version ' + version + ' is not on this site')
+    async (id, deviceId) => {
+      const entry = findEntry(versions, id)
+      if (!entry) throw new Error('Version ' + id + ' is not on this site')
       const manifest = await loadManifest(entry)
       const map = await loadSymbols(manifest, deviceId)
       if (!map) throw new Error('No symbol map for ' + deviceId)
-      setSymbols({ map, deviceId, version })
-      crashLog.setContext({ symbols: map, version, define: manifest.devices[deviceId].define, buildId: null }, true)
+      setSymbols({ map, deviceId, entry })
+      crashLog.setContext({ symbols: map, version: entry.version, define: manifest.devices[deviceId].define, buildId: null }, true)
       return map
     },
     [versions, crashLog]
@@ -69,12 +70,12 @@ export function SerialProvider({ children }) {
     let cancelled = false
     crashLog.setContext({ symbols: null, version, define, buildId })
     const load = async () => {
-      const entry = versions.find((v) => v.version === version)
+      const entry = await findRunningEntry(versions, version, define, buildId, loadManifest)
       if (!entry) return null
       const manifest = await loadManifest(entry)
       const deviceId = findDeviceByDefine(manifest, define)
       const map = deviceId && (await loadSymbols(manifest, deviceId))
-      return map ? { map, deviceId, version } : null
+      return map ? { map, deviceId, entry } : null
     }
     load()
       .catch(() => null)

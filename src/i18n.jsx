@@ -34,6 +34,12 @@ const texts = {
     'Auf dieser Seite sind noch keine Firmware-Builds veröffentlicht.',
   ],
   'install.version': ['Version', 'Version'],
+  'install.testBuilds': ['Test builds (not released)', 'Testversionen (nicht veröffentlicht)'],
+  'install.testNote': [
+    'This is an untested build of a change that is still being worked on. Install it only to try that change out. You can go back to a release here at any time.',
+    'Das ist ein ungetesteter Build einer Änderung, an der noch gearbeitet wird. Nur installieren, um diese Änderung auszuprobieren. Zurück zu einer veröffentlichten Version geht hier jederzeit.',
+  ],
+  'install.testLink': ['Show the change', 'Änderung ansehen'],
   'install.latest': ['newest', 'neueste'],
   'install.erase': [
     'Erase the whole flash first (removes all saved settings, including Wi-Fi)',

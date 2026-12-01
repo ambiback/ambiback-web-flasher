@@ -6,9 +6,10 @@ on:
   # Sent by ambiback-firmware's release workflow when a new firmware is published
   repository_dispatch:
     types: [firmware-release]
-  # Fallback in case the dispatch is not set up
+  # Picks up new test builds (pull requests with the label test-build), and releases in case the
+  # dispatch is not set up. Deploys only if something changed.
   schedule:
-    - cron: '17 4 * * 1'
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       firmware_run_id:
@@ -28,6 +29,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      unchanged: ${{ steps.compare.outputs.unchanged }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -39,18 +42,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-firmware.mjs --count 5
+      - name: Add test builds of pull requests
+        env:
+          GITHUB_TOKEN: ${{ secrets.FIRMWARE_ARTIFACT_TOKEN || secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-firmware.mjs --no-releases --prs
       - name: Add firmware from a workflow run
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.firmware_run_id != '' }}
         env:
-          GH_TOKEN: ${{ secrets.FIRMWARE_ARTIFACT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.FIRMWARE_ARTIFACT_TOKEN || secrets.GITHUB_TOKEN }}
           RUN_ID: ${{ inputs.firmware_run_id }}
         run: node scripts/fetch-firmware.mjs --run "$RUN_ID"
+      - name: Compare with the published firmware list
+        id: compare
+        if: github.event_name == 'schedule'
+        run: |
+          if curl -fsS --max-time 30 "https://ambiback.github.io/ambiback-web-flasher/firmware/index.json?run=$GITHUB_RUN_ID" -o live.json && cmp -s live.json public/firmware/index.json; then
+            echo "unchanged=true" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed, no deployment needed"
+          fi
       - run: npm run build
+        if: steps.compare.outputs.unchanged != 'true'
       - uses: actions/upload-pages-artifact@v4
+        if: steps.compare.outputs.unchanged != 'true'
         with:
           path: dist
   deploy:
     needs: build
+    if: needs.build.outputs.unchanged != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

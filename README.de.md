@@ -23,12 +23,20 @@
 
 1. ESP32 an den Computer anschließen.
 2. Web Flasher öffnen und das Gerät anhand der Bilder wählen. Läuft darauf schon AmbiBack-Firmware, **Gerät verbinden** drücken, dann erkennt die Seite den Typ.
-3. Die neueste Version lassen oder eine ältere wählen.
+3. Die neueste Version lassen oder eine ältere wählen. **Testversionen** am Ende der Liste sind unveröffentlichte Änderungen, siehe [unten](#testversionen).
 4. **Firmware installieren** drücken und den USB-Port in der Liste des Browsers wählen.
 5. Warten, bis der Fortschrittsbalken voll ist. Das Gerät startet neu.
 6. WLAN-Name und Passwort eingeben, **Verbinden** drücken. Die Seite zeigt die Adresse des Geräts, sobald es online ist.
 
 **Zuerst den ganzen Flash löschen** nur ankreuzen, wenn sich das Gerät nach einem Update seltsam verhält. Dabei gehen alle Einstellungen verloren, auch das WLAN.
+
+## Testversionen
+
+Unter **Testversionen** zeigt die Versionsliste Builds offener Pull Requests von ambiback-firmware. So lässt sich eine Änderung per USB ausprobieren, ohne etwas herunterzuladen. Sie sind ungetestet. Zurück geht es, indem man genauso die neueste veröffentlichte Version installiert.
+
+![Testversion ausgewählt](docs/screenshots/test-build.png)
+
+Für Maintainer: dem Pull Request das Label `test-build` geben. Der neueste erfolgreiche Build erscheint innerhalb von etwa einer Stunde, oder sofort nach **Run workflow** bei [Deploy to GitHub Pages](https://github.com/ambiback/ambiback-web-flasher/actions/workflows/deploy.yml). Er verschwindet, wenn das Label entfernt oder der Pull Request geschlossen wird. Builds aus Forks werden nie veröffentlicht. Artefakte laufen nach 30 Tagen ab, dann neu pushen oder den Build erneut starten.
 
 ## Gerätestatus
 

@@ -23,12 +23,20 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 
 1. Plug the ESP32 into the computer.
 2. Open the web flasher and pick your device from the pictures. If AmbiBack firmware already runs on it, press **Connect device** and the page detects the type.
-3. Keep the newest version, or pick an older one.
+3. Keep the newest version, or pick an older one. **Test builds** at the end of the list are unreleased changes, see [below](#test-builds).
 4. Press **Install firmware** and choose the USB port in the browser's list.
 5. Wait until the progress bar is full. The device restarts.
 6. Enter your Wi-Fi name and password, press **Connect**. The page shows the address of the device when it is online.
 
 Tick **Erase the whole flash first** only if the device behaves strangely after an update. It removes all saved settings, including Wi-Fi.
+
+## Test builds
+
+Under **Test builds** the version list shows builds of open pull requests of ambiback-firmware, to try out a change over USB without downloading anything. They are untested. To go back, install the newest release the same way.
+
+![Test build selected](docs/screenshots/test-build.png)
+
+Maintainers: give the pull request the label `test-build`. Its newest successful build appears within about an hour, or at once after **Run workflow** on [Deploy to GitHub Pages](https://github.com/ambiback/ambiback-web-flasher/actions/workflows/deploy.yml). It disappears when the label is removed or the pull request is closed. Builds of forks are never published. Artifacts expire after 30 days; push or re-run the build then.
 
 ## Device status
 
@@ -92,7 +100,8 @@ Firmware for local testing:
 ```sh
 node scripts/fetch-firmware.mjs                    # newest firmware releases
 node scripts/fetch-firmware.mjs --zip ambiback-firmware-0.5.231.zip   # a CI artifact you downloaded
-node scripts/fetch-firmware.mjs --run <run-id>     # artifact of an ambiback-firmware workflow run (needs gh)
+node scripts/fetch-firmware.mjs --run <run-id>     # artifact of an ambiback-firmware workflow run (needs GITHUB_TOKEN)
+node scripts/fetch-firmware.mjs --prs              # also the test builds of pull requests (needs GITHUB_TOKEN)
 ```
 
 In development builds, `window.__ambiback.feed('text\n')` feeds fake serial output into the monitor.

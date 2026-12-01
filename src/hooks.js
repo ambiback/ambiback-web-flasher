@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLang } from './i18n.jsx'
 import { useSerial } from './SerialContext.jsx'
 import { findDeviceByDefine, loadManifest } from './firmware/catalog.js'
+import { defaultEntry } from './firmware/versions.js'
 import { factoryDefaultCommand, ledTestCommand, rebootCommand } from './serial/ambiCommands.js'
 
 // Manifest entry of the connected device (for its name and picture).
@@ -12,7 +13,7 @@ export function useDetectedDevice() {
   useEffect(() => {
     if (!define || !versions || !versions.length) return
     let cancelled = false
-    loadManifest(versions[0])
+    loadManifest(defaultEntry(versions))
       .then((m) => {
         const id = findDeviceByDefine(m, define)
         if (!cancelled) setFound(id ? { id, define, label: m.devices[id].label } : null)
