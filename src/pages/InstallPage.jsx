@@ -3,15 +3,19 @@ import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
 import { loadManifest, loadParts } from '../firmware/catalog.js'
 import { BootModeError, flashDevice } from '../serial/flasher.js'
+import { useDetectedDevice } from '../hooks.js'
 import WifiSetup from '../components/WifiSetup.jsx'
 
 export default function InstallPage() {
   const { t } = useLang()
-  const { session, versions, versionsError, addLine } = useSerial()
+  const { session, versions, versionsError, addLine, device: connected } = useSerial()
+  const detected = useDetectedDevice()
+  const [picking, setPicking] = useState(false)
+  const [chosenHere, setChosenHere] = useState(false)
   const [version, setVersion] = useState(null)
   const [manifest, setManifest] = useState(null)
   const [manifestError, setManifestError] = useState(null)
-  const [deviceId, setDeviceId] = useState(() => {
+  const [savedId, setDeviceId] = useState(() => {
     try {
       return localStorage.getItem('device') || null
     } catch {
@@ -25,6 +29,7 @@ export default function InstallPage() {
   const [error, setError] = useState(null)
   const [log, setLog] = useState([])
   const [showWifi, setShowWifi] = useState(true)
+  const [changeWifi, setChangeWifi] = useState(false)
   const logRef = useRef(null)
 
   const selectedVersion = version || (versions && versions[0] && versions[0].version)
@@ -45,11 +50,15 @@ export default function InstallPage() {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [log])
 
+  // The connected device wins over the one remembered from the last visit.
+  const deviceId = !chosenHere && detected ? detected.id : savedId
   const devices = manifest ? Object.entries(manifest.devices) : []
   const device = manifest && deviceId ? manifest.devices[deviceId] : null
 
   function chooseDevice(id) {
     setDeviceId(id)
+    setChosenHere(true)
+    setPicking(false)
     try {
       localStorage.setItem('device', id)
     } catch {
@@ -65,6 +74,8 @@ export default function InstallPage() {
     setProgress(0)
     setPhase('running')
     setShowWifi(true)
+    setChangeWifi(false)
+    setPicking(false)
     try {
       await session.ensurePort()
       const parts = await loadParts(manifest, deviceId, (name) => setStatus(`${t('install.download')} ${name}…`))
@@ -114,20 +125,36 @@ export default function InstallPage() {
       <section className="card">
         <h2>{t('install.step1')}</h2>
         {manifestError && <p className="error">{manifestError}</p>}
-        <div className="device-grid">
-          {devices.map(([id, d]) => (
-            <button
-              key={id}
-              className={`device ${id === deviceId ? 'selected' : ''}`}
-              onClick={() => chooseDevice(id)}
-              disabled={phase === 'running'}
-              aria-pressed={id === deviceId}
-            >
-              <img src={`devices/${id}.png`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
-              <span>{d.label}</span>
+        {device && !picking ? (
+          <div className="chosen">
+            <img src={`devices/${deviceId}.png`} alt="" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+            <div className="grow">
+              <strong>{device.label}</strong>
+              {detected && detected.id === deviceId && <div className="success small">{t('install.detected')}</div>}
+            </div>
+            <button className="secondary" onClick={() => setPicking(true)} disabled={phase === 'running'}>
+              {t('install.changeDevice')}
             </button>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div className="device-grid">
+            {devices.map(([id, d]) => (
+              <button
+                key={id}
+                className={`device ${id === deviceId ? 'selected' : ''}`}
+                onClick={() => chooseDevice(id)}
+                disabled={phase === 'running'}
+                aria-pressed={id === deviceId}
+              >
+                <img src={`devices/${id}.png`} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                <span>{d.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {detected && device && detected.id !== deviceId && (
+          <p className="note">{t('install.otherDevice').replace('{d}', detected.label)}</p>
+        )}
       </section>
 
       <section className="card">
@@ -145,23 +172,25 @@ export default function InstallPage() {
               ))}
             </select>
           </label>
-          {manifest && <span className="muted small">ESP32 core {manifest.core}</span>}
         </div>
-        <label className="check">
-          <input type="checkbox" checked={eraseAll} onChange={(e) => setEraseAll(e.target.checked)} disabled={phase === 'running'} />
-          {t('install.erase')}
-        </label>
+        <details>
+          <summary>{t('install.options')}</summary>
+          <label className="check">
+            <input type="checkbox" checked={eraseAll} onChange={(e) => setEraseAll(e.target.checked)} disabled={phase === 'running'} />
+            {t('install.erase')}
+          </label>
+        </details>
       </section>
 
       <section className="card">
         <h2>{t('install.step3')}</h2>
         <button className="primary big" onClick={install} disabled={!device || phase === 'running'}>
-          {phase === 'done' || phase === 'error' ? t('install.again') : t('install.start')}
+          {phase === 'done' ? t('install.again') : phase === 'error' ? t('install.retry') : t('install.start')}
         </button>
         {!device && <p className="muted small">{t('install.selectDevice')}</p>}
         {phase !== 'idle' && (
           <div className="progress-wrap">
-            <div className="progress" role="progressbar" aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div className="progress" role="progressbar" aria-label={t('install.step3')} aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}>
               <div style={{ width: `${Math.round(progress * 100)}%` }} />
             </div>
             <p className="muted">
@@ -188,7 +217,21 @@ export default function InstallPage() {
       {phase === 'done' && showWifi && (
         <section className="card">
           <h2>{t('wifi.title')}</h2>
-          <WifiSetup waitForBoot onSkip={() => setShowWifi(false)} />
+          {connected.phase === 'online' && !changeWifi ? (
+            <div className="row wrap spread">
+              <span className="success">{t('install.online')}</span>
+              <div className="row wrap">
+                <a className="button" href={`http://${connected.ip}/`} target="_blank" rel="noreferrer">
+                  {t('status.open')} {connected.ip}
+                </a>
+                <button className="secondary" onClick={() => setChangeWifi(true)}>
+                  {t('device.changeWifi')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <WifiSetup waitForBoot onSkip={() => setShowWifi(false)} />
+          )}
         </section>
       )}
     </div>

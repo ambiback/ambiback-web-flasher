@@ -112,6 +112,13 @@ export class SerialSession {
   }
 
   async write(bytes) {
+    // One writer at a time: the status questions and a user command may overlap.
+    const run = (this.writing || Promise.resolve()).then(() => this.writeNow(bytes))
+    this.writing = run.catch(() => {})
+    return run
+  }
+
+  async writeNow(bytes) {
     if (!this.isOpen) throw new Error('Port is not open')
     const writer = this.port.writable.getWriter()
     try {

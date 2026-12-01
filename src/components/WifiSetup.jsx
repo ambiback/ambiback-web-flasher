@@ -7,9 +7,9 @@ const UI_URL = 'https://ambiback.github.io/ambiback-ui/'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 // Wi-Fi setup over Improv, with the AmbiBack %WIFI: command as fallback for older firmware.
-export default function WifiSetup({ waitForBoot = false, onSkip }) {
+export default function WifiSetup({ waitForBoot = false, onSkip, skipLabel }) {
   const { t } = useLang()
-  const { session, improv } = useSerial()
+  const { session, improv, monitor, device } = useSerial()
   const [mode, setMode] = useState('probe') // probe | improv | legacy
   const [ssid, setSsid] = useState('')
   const [password, setPassword] = useState('')
@@ -66,6 +66,7 @@ export default function WifiSetup({ waitForBoot = false, onSkip }) {
       } else {
         await session.write(wifiCommand(ssid, password))
         setResult({ ok: true, legacy: true })
+        monitor.refresh()
       }
     } catch (err) {
       setResult({ ok: false, error: err.message })
@@ -75,7 +76,7 @@ export default function WifiSetup({ waitForBoot = false, onSkip }) {
 
   if (mode === 'probe') return <p className="muted">{t('wifi.checking')}</p>
 
-  const url = result && result.urls && result.urls.find((u) => /^https?:\/\//.test(u))
+  const url = device.ip ? `http://${device.ip}/` : result && result.urls && result.urls.find((u) => /^https?:\/\//.test(u))
 
   return (
     <div className="wifi">
@@ -84,6 +85,7 @@ export default function WifiSetup({ waitForBoot = false, onSkip }) {
           {t('wifi.ssid')}
           <div className="row">
             <input
+              className="grow"
               list="wifi-networks"
               value={ssid}
               onChange={(e) => setSsid(e.target.value)}
@@ -121,14 +123,14 @@ export default function WifiSetup({ waitForBoot = false, onSkip }) {
           </button>
           {onSkip && (
             <button type="button" className="secondary" onClick={onSkip} disabled={busy === 'connect'}>
-              {t('wifi.skip')}
+              {skipLabel || t('wifi.skip')}
             </button>
           )}
         </div>
       </form>
       {busy === 'connect' && <p className="muted">{t('wifi.connecting')}</p>}
-      {result && result.ok && result.legacy && <p className="note">{t('wifi.legacy')}</p>}
-      {result && result.ok && !result.legacy && (
+      {result && result.ok && result.legacy && !device.ip && <p className="note">{t('wifi.legacy')}</p>}
+      {result && result.ok && (!result.legacy || device.ip) && (
         <div className="success">
           <p>{t('wifi.ok')}</p>
           {url && (

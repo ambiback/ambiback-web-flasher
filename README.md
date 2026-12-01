@@ -10,7 +10,7 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 
 ## Status
 
-- New project. The flashing, monitor and Wi-Fi code has **not been tested with real hardware yet**.
+- New project. Flashing and restarting work on real hardware. The device status, Wi-Fi setup and the crash report have so far **only been tested with a simulated device**.
 - AmbiBack devices have not been on sale for around five years. This tool is for DIY use, with no product support. More at [ambiback.de](https://www.ambiback.de/).
 
 ## What you need
@@ -22,7 +22,7 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 ## Install the firmware
 
 1. Plug the ESP32 into the computer.
-2. Open the web flasher and pick your device from the pictures.
+2. Open the web flasher and pick your device from the pictures. If AmbiBack firmware already runs on it, press **Connect device** and the page detects the type.
 3. Keep the newest version, or pick an older one.
 4. Press **Install firmware** and choose the USB port in the browser's list.
 5. Wait until the progress bar is full. The device restarts.
@@ -30,19 +30,29 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 
 Tick **Erase the whole flash first** only if the device behaves strangely after an update. It removes all saved settings, including Wi-Fi.
 
+## Device status
+
+After **Connect device** the page asks the device what it is. The bar at the top shows type, name, firmware version and Wi-Fi state on every tab. As soon as the device has an address, the **Open** button leads to its web interface. After a restart the page waits until the device is back on Wi-Fi and finds the address again.
+
 ## Serial monitor
 
-The **Serial monitor** tab shows what the device prints. You can filter, pause, show timestamps and save the log as a text file.
+The **Serial monitor** tab shows what the device prints. You can filter, pause, show timestamps and save the log as a text file. You can also restart the device, set up Wi-Fi and reset all settings (asks first). Wi-Fi passwords in debug output are masked.
 
-When the device crashes, the monitor shows the function and source line next to each address of the backtrace. This works automatically for firmware installed from this site: the device prints its version at boot, and the monitor loads the matching symbol map. You can also choose the version and device by hand.
+### Crash report
 
-![Decoded crash](docs/screenshots/monitor-crash.png)
+When the device crashes, a report appears with the cause in plain words and the call stack with function names and source files. **Copy report** copies it for a bug report. Firmware newer than 0.5.231 gives the exact source line of each call. For older firmware, and for precompiled Espressif Wi-Fi code, the report shows where the function starts and says so.
+
+This works automatically for firmware published on this site: the page recognizes version and device and loads the matching symbols. If the build differs, the report says so. Under **Crash decoding** you can choose version and device by hand.
+
+![Crash report](docs/screenshots/monitor-crash.png)
 
 ## Device tab
 
-- **Show info**, **LED test**, **Reboot**, **Hardware reset**, **Factory defaults** (asks first)
-- **Improv device info**: firmware, version, chip and name, for firmware with Improv support
+- **Device information**: type, name, firmware, build, ID, MAC and IP address
 - **Wi-Fi settings**: set or change Wi-Fi at any time
+- **Actions**: restart, LED test, restart by command, reset settings (asks first)
+
+![Device tab](docs/screenshots/device.png)
 
 ## Troubleshooting
 

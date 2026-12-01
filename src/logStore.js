@@ -3,6 +3,11 @@ import { extractAddresses } from './debug/backtrace.js'
 const MAX_LINES = 5000
 
 // Serial log kept outside React state; components subscribe with useSyncExternalStore.
+// Debug builds of the firmware print the Wi-Fi key; keep it out of the log and saved files.
+export function redact(text) {
+  return text.replace(/(\b(?:key|password)\s*[:=]?\s*')[^\n]*'/gi, "$1***'")
+}
+
 export class LogStore {
   constructor() {
     this.lines = []
@@ -38,6 +43,7 @@ export class LogStore {
 
   add(text, kind = 'rx') {
     if (this.paused && kind === 'rx') return
+    text = redact(text)
     this.lines.push({ id: this.nextId++, time: new Date(), text, kind, hasAddr: extractAddresses(text).length > 0 })
     if (this.lines.length > MAX_LINES) this.lines.splice(0, this.lines.length - MAX_LINES)
     this.notify()

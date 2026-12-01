@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
+import CrashReport from '../components/CrashReport.jsx'
+import DeviceActions from '../components/DeviceActions.jsx'
 import { decodeLine, formatAddr } from '../debug/backtrace.js'
 import { loadManifest } from '../firmware/catalog.js'
 
@@ -17,7 +19,7 @@ function stamp(d) {
 export default function MonitorPage() {
   const { t } = useLang()
   const s = useSerial()
-  const { session, portState, log, logVersion, symbols, banner } = s
+  const { session, portState, log, logVersion, symbols, device } = s
   const lines = log.lines
   const [filter, setFilter] = useState('')
   const [paused, setPausedState] = useState(false)
@@ -62,19 +64,32 @@ export default function MonitorPage() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
 
-  async function reset() {
-    setError(null)
-    try {
-      await session.hardReset()
-    } catch (e) {
-      setError(e.message)
-    }
-  }
-
   return (
     <div className="stack">
+      <CrashReport />
       <section className="card">
+        <DeviceActions />
         <div className="row wrap toolbar">
+          <input className="grow" type="search" aria-label={t('monitor.filter')} placeholder={t('monitor.filter')} value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <button className="secondary" onClick={togglePause}>
+            {paused ? t('monitor.resume') : t('monitor.pause')}
+          </button>
+          <button className="secondary" onClick={() => log.clear()}>
+            {t('monitor.clear')}
+          </button>
+          <button className="secondary" onClick={save} disabled={lines.length === 0}>
+            {t('monitor.save')}
+          </button>
+        </div>
+        <div className="row wrap toolbar">
+          <label className="check">
+            <input type="checkbox" checked={showTime} onChange={(e) => setShowTime(e.target.checked)} />
+            {t('monitor.time')}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} />
+            {t('monitor.autoscroll')}
+          </label>
           <label className="inline">
             {t('monitor.baud')}
             <select value={portState.baud} onChange={(e) => changeBaud(e.target.value)} disabled={!portState.hasPort || portState.busy}>
@@ -85,42 +100,24 @@ export default function MonitorPage() {
               ))}
             </select>
           </label>
-          <input className="grow" placeholder={t('monitor.filter')} value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <button className="secondary" onClick={togglePause}>
-            {paused ? t('monitor.resume') : t('monitor.pause')}
-          </button>
-          <button className="secondary" onClick={() => log.clear()}>
-            {t('monitor.clear')}
-          </button>
-          <button className="secondary" onClick={save} disabled={lines.length === 0}>
-            {t('monitor.save')}
-          </button>
-          <button className="secondary" onClick={reset} disabled={!portState.hasPort || portState.busy}>
-            {t('monitor.reset')}
-          </button>
-          <label className="check">
-            <input type="checkbox" checked={showTime} onChange={(e) => setShowTime(e.target.checked)} />
-            {t('monitor.time')}
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={autoScroll} onChange={(e) => setAutoScroll(e.target.checked)} />
-            {t('monitor.autoscroll')}
-          </label>
         </div>
         {error && <p className="error">{error}</p>}
-        <div className="monitor" ref={viewRef}>
-          {visible.length === 0 && <div className="muted">{t('monitor.empty')}</div>}
+        <div className="monitor" ref={viewRef} tabIndex={0} role="log" aria-live="off" aria-label={t('tab.monitor')}>
+          {visible.length === 0 && (
+            <div className="muted">{filter ? t('monitor.noMatch') : portState.isOpen ? t('monitor.waiting') : t('monitor.empty')}</div>
+          )}
           {visible.map((l) => (
             <MonitorLine key={l.id} line={l} showTime={showTime} map={symbols && symbols.map} />
           ))}
         </div>
       </section>
-      <SymbolPanel symbols={symbols} banner={banner} />
+      <SymbolPanel symbols={symbols} device={device} />
     </div>
   )
 }
 
 function MonitorLine({ line, showTime, map }) {
+  const { t } = useLang()
   const decoded = line.hasAddr ? decodeLine(map, line.text) : []
   const cls = line.kind === 'sys' ? 'line sys' : /Guru Meditation|panic|abort\(\)|Backtrace/i.test(line.text) ? 'line crash' : 'line'
   return (
@@ -129,14 +126,15 @@ function MonitorLine({ line, showTime, map }) {
       {line.text}
       {decoded.map((d, i) => (
         <div key={i} className="decoded">
-          ↳ {formatAddr(d.addr)}: {d.sym ? `${d.sym.name} at ${d.sym.location}` : '??'}
+          ↳ {formatAddr(d.addr)}: {d.sym ? d.sym.name : '??'}
+          {d.location && ` at ${d.location}${d.exact ? '' : ` (${t('crash.start')})`}`}
         </div>
       ))}
     </div>
   )
 }
 
-function SymbolPanel({ symbols, banner }) {
+function SymbolPanel({ symbols, device }) {
   const { t } = useLang()
   const { versions, loadSymbolsFor } = useSerial()
   const [version, setVersion] = useState('')
@@ -163,14 +161,14 @@ function SymbolPanel({ symbols, banner }) {
     }
   }
 
-  const mismatch = symbols && banner && banner.buildId && symbols.map.buildId && banner.buildId !== symbols.map.buildId
+  const mismatch = symbols && device.buildId && symbols.map.buildId && device.buildId !== symbols.map.buildId
 
   return (
-    <section className="card">
-      <h3>{t('symbols.title')}</h3>
-      {banner && (
+    <details className="card help">
+      <summary>{t('symbols.title')}</summary>
+      {device.version && (
         <p className="small">
-          AmbiBack {banner.version} · {banner.define} · build {banner.buildId || t('symbols.unknown')}
+          AmbiBack {device.version} · {device.define} · build {device.buildId || t('symbols.unknown')}
         </p>
       )}
       {symbols ? (
@@ -202,6 +200,6 @@ function SymbolPanel({ symbols, banner }) {
         </div>
       )}
       {error && <p className="error small">{error}</p>}
-    </section>
+    </details>
   )
 }
