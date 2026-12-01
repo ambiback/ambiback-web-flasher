@@ -1,0 +1,86 @@
+README.md
+  s_d8c324551c803d::t_51b40ed8806303 13,25,33-36,39-41,45-47,51,53-55
+  s_d8c324551c803d::t_740292fc91b9ca 43
+src/debug/lines.js
+  s_d8c324551c803d::t_740292fc91b9ca 1-30
+src/serial/port.js
+  s_d8c324551c803d::t_8d848ec17751e8 115-121
+src/firmware/catalog.js
+  s_d8c324551c803d::t_740292fc91b9ca 1-2,64-74
+src/logStore.js
+  s_d8c324551c803d::t_8d848ec17751e8 6-10,46
+AGENTS.md
+  s_d8c324551c803d::t_51b40ed8806303 24-26
+  s_d8c324551c803d::t_740292fc91b9ca 11
+src/components/ConfirmDialog.jsx
+  s_d8c324551c803d::t_30b60906d9f4c4 1-42
+README.de.md
+  s_d8c324551c803d::t_740292fc91b9ca 43
+  s_d8c324551c803d::t_51b40ed8806303 13,25,33-36,39-41,45-47,51,53-55
+src/components/StatusCard.jsx
+  s_d8c324551c803d::t_30b60906d9f4c4 2-3,5-106
+  s_d8c324551c803d::t_692bdaf3178b1e 1,4
+src/debug/crash.js
+  s_d8c324551c803d::t_30b60906d9f4c4 44-45,56-57,59,79-80
+  s_d8c324551c803d::t_740292fc91b9ca 2,111,154
+  s_d8c324551c803d::t_8d848ec17751e8 1,3-43,46-55,58,60-78,81-110,112-153,155-162
+src/pages/InstallPage.jsx
+  s_d8c324551c803d::t_692bdaf3178b1e 6
+  s_d8c324551c803d::t_dc08e482f465ca 11-14,18,32,53-54,60-61,77-78,128-136,138-157,176-182,188,193,220-234
+src/hooks.js
+  s_d8c324551c803d::t_692bdaf3178b1e 1-60
+src/debug/backtrace.js
+  s_d8c324551c803d::t_740292fc91b9ca 4-5,43-49,54
+src/serial/deviceMonitor.js
+  s_d8c324551c803d::t_8d848ec17751e8 1-36,38-109,112-115,117-122,125-215
+  s_d8c324551c803d::t_dc08e482f465ca 37,110-111,116,123-124
+src/components/DeviceActions.jsx
+  s_d8c324551c803d::t_30b60906d9f4c4 1-3,5-67
+  s_d8c324551c803d::t_692bdaf3178b1e 4
+src/serial/improvClient.js
+  s_d8c324551c803d::t_8d848ec17751e8 8,28,51-53,86-87
+  s_d8c324551c803d::t_692bdaf3178b1e 15-18,88
+  s_d8c324551c803d::t_3186204df5d3f0 89
+src/pages/DevicePage.jsx
+  s_d8c324551c803d::t_30b60906d9f4c4 10-13,15-21,23-31,36-39,42,44-49,51-52,57-64,66,69-93,97-106
+  s_d8c324551c803d::t_692bdaf3178b1e 5-6
+  s_d8c324551c803d::t_af7f300a4a15ea 107-108
+test/device.test.js
+  s_d8c324551c803d::t_740292fc91b9ca 5,157-190
+  s_d8c324551c803d::t_1f8ddac38e2ad0 1-4,6-156,191
+src/App.jsx
+  s_d8c324551c803d::t_dc08e482f465ca 3,24,55-61,70-74
+src/SerialContext.jsx
+  s_d8c324551c803d::t_30b60906d9f4c4 6-8,19-35,59,62,65-66,68-84,86-97,101-103,110-116,137,145-148
+  s_d8c324551c803d::t_692bdaf3178b1e 106
+src/components/WifiSetup.jsx
+  s_d8c324551c803d::t_dc08e482f465ca 10,12,69,79,88,126,132-133
+src/components/CrashReport.jsx
+  s_d8c324551c803d::t_740292fc91b9ca 64,67-69,74
+  s_d8c324551c803d::t_dc08e482f465ca 99,101
+  s_d8c324551c803d::t_30b60906d9f4c4 1-63,65-66,70-73,75-98,100,102
+src/i18n.jsx
+  s_d8c324551c803d::t_740292fc91b9ca 173-174
+  s_d8c324551c803d::t_dc08e482f465ca 98,116-172,175-199
+src/index.css
+  s_d8c324551c803d::t_dc08e482f465ca 13-16,23-41,53,157-160,169,293,317,329,341,386-535
+src/pages/MonitorPage.jsx
+  s_d8c324551c803d::t_dc08e482f465ca 4-5,22,69,71,73,83-84,93-102,105-108,114,137,164,167-169,171,203
+  s_d8c324551c803d::t_740292fc91b9ca 120,129-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "40052090f71b843543aa2b0a9bc494bf145d8b96",
+  "prompts": {},
+  "sessions": {
+    "s_d8c324551c803d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba3b8c4a-8957-4041-b044-40dfa20e570a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
