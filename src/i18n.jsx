@@ -61,6 +61,15 @@ const texts = {
     'The firmware is installed, but the device did not restart by itself. Press its RESET button, the page is already listening.',
     'Die Firmware ist installiert, aber das Gerät hat nicht von selbst neu gestartet. RESET am Gerät drücken, die Seite empfängt schon.',
   ],
+  'install.slow': ['The board restarted when the speed was changed. Continuing slowly…', 'Das Board hat beim Wechsel der Geschwindigkeit neu gestartet. Langsam weiter…'],
+  'install.holdBoot': [
+    'Now hold the BOOT (IO0) button, press and release RESET (EN), then release BOOT. The page is waiting and continues by itself.',
+    'Jetzt BOOT (IO0) halten, RESET (EN) kurz drücken, dann BOOT loslassen. Die Seite wartet und macht von selbst weiter.',
+  ],
+  'install.slowOption': [
+    'Write slowly (115200 baud), because this board restarted at a higher speed. Untick to try the higher speed again',
+    'Langsam schreiben (115200 Baud), weil das Board bei höherer Geschwindigkeit neu gestartet hat. Abwählen, um es wieder schneller zu versuchen',
+  ],
   'install.failed': ['Installation failed', 'Installation fehlgeschlagen'],
   'install.bootHelp': [
     'The ESP32 did not answer. Hold the BOOT (IO0) button, press and release RESET (EN), release BOOT, then try again. Check that the USB cable carries data and that the USB driver (CP210x or CH340) is installed.',
