@@ -85,6 +85,21 @@ test('no answer ends in silent, losing Wi-Fi ends in offline', () => {
   assert.equal(m.getState().ip, null)
 })
 
+test('IP from the log before the type is known: keeps asking fast', () => {
+  const delays = []
+  let next
+  const m = new DeviceMonitor(() => {}, { set: (f, ms) => (delays.push(ms), (next = f)), clear: () => {} })
+  m.start()
+  next()
+  m.feedLine('WiFiEv: Got IP: 192.168.1.7')
+  assert.equal(delays.at(-1), 3000)
+  next()
+  assert.equal(delays.at(-1), 3000)
+  INFO('192.168.1.7').forEach((l) => m.feedLine(l))
+  assert.equal(m.getState().define, 'ESP32_NAKED')
+  assert.equal(delays.at(-1), 30000)
+})
+
 test('valid IP', () => {
   assert.equal(validIp('0.0.0.0'), null)
   assert.equal(validIp('192.168.1.300'), null)

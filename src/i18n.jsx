@@ -52,6 +52,15 @@ const texts = {
   'install.writing': ['Writing', 'Schreibe'],
   'install.erasing': ['Erasing flash…', 'Lösche Flash…'],
   'install.done': ['Firmware installed.', 'Firmware installiert.'],
+  'install.reconnecting': ['Written. Restarting the device and reconnecting…', 'Geschrieben. Gerät wird neu gestartet und verbunden…'],
+  'install.noReconnect': [
+    'The firmware is installed, but the USB port could not be opened again. Unplug the device, plug it in and press “Connect device”.',
+    'Die Firmware ist installiert, aber der USB-Port ließ sich nicht wieder öffnen. Gerät ab- und wieder anstecken und „Gerät verbinden“ drücken.',
+  ],
+  'install.noBoot': [
+    'The firmware is installed, but the device did not restart by itself. Press its RESET button, the page is already listening.',
+    'Die Firmware ist installiert, aber das Gerät hat nicht von selbst neu gestartet. RESET am Gerät drücken, die Seite empfängt schon.',
+  ],
   'install.failed': ['Installation failed', 'Installation fehlgeschlagen'],
   'install.bootHelp': [
     'The ESP32 did not answer. Hold the BOOT (IO0) button, press and release RESET (EN), release BOOT, then try again. Check that the USB cable carries data and that the USB driver (CP210x or CH340) is installed.',

@@ -22,11 +22,13 @@
 ## Firmware installieren
 
 1. ESP32 an den Computer anschließen.
-2. Web Flasher öffnen und das Gerät anhand der Bilder wählen. Läuft darauf schon AmbiBack-Firmware, **Gerät verbinden** drücken, dann erkennt die Seite den Typ.
+2. Web Flasher öffnen und das Gerät anhand der Bilder wählen. Läuft darauf schon AmbiBack-Firmware, **Gerät verbinden** drücken, dann erkennt die Seite den Typ und wählt ihn aus.
 3. Die neueste Version lassen oder eine ältere wählen. **Testversionen** am Ende der Liste sind unveröffentlichte Änderungen, siehe [unten](#testversionen).
 4. **Firmware installieren** drücken und den USB-Port in der Liste des Browsers wählen.
-5. Warten, bis der Fortschrittsbalken voll ist. Das Gerät startet neu.
-6. WLAN-Name und Passwort eingeben, **Verbinden** drücken. Die Seite zeigt die Adresse des Geräts, sobald es online ist.
+5. Warten, bis **Firmware installiert** erscheint. Die Seite startet das Gerät neu, verbindet sich wieder und empfängt seine Ausgaben von selbst. Klappt das nicht, sagt sie, was zu tun ist.
+6. WLAN-Name und Passwort eingeben, **Verbinden** drücken. Die Seite zeigt die Adresse des Geräts, sobald es online ist. Kennt das Gerät das WLAN noch, geht es von selbst online.
+
+![Nach der Installation](docs/screenshots/install-done.png)
 
 **Zuerst den ganzen Flash löschen** nur ankreuzen, wenn sich das Gerät nach einem Update seltsam verhält. Dabei gehen alle Einstellungen verloren, auch das WLAN.
 
@@ -40,7 +42,7 @@ Für Maintainer: dem Pull Request das Label `test-build` geben. Der neueste erfo
 
 ## Gerätestatus
 
-Nach **Gerät verbinden** fragt die Seite das Gerät ab. Die Leiste oben zeigt auf jedem Reiter Typ, Name, Firmware-Version und WLAN-Zustand. Sobald das Gerät eine Adresse hat, führt **Öffnen** zu seiner Weboberfläche. Nach einem Neustart wartet die Seite, bis das Gerät wieder im WLAN ist, und findet die Adresse erneut.
+Nach **Gerät verbinden** fragt die Seite das Gerät ab. Die Leiste oben zeigt auf jedem Reiter Typ, Name, Firmware-Version und WLAN-Zustand. Nach einer Installation geschieht das von selbst. Sobald das Gerät eine Adresse hat, führt **Öffnen** zu seiner Weboberfläche. Nach einem Neustart wartet die Seite, bis das Gerät wieder im WLAN ist, und findet die Adresse erneut.
 
 ## Serieller Monitor
 
@@ -69,6 +71,8 @@ Bei Firmware von dieser Seite geht das automatisch: Die Seite erkennt Version un
 | Die Port-Liste ist leer | Anderes Kabel und anderen USB-Port probieren. CP210x- oder CH340-Treiber installieren (Windows). Andere Programme schließen, die den Port nutzen: Arduino IDE, AmbiBack USB Flasher, Terminal-Programme. |
 | „Der ESP32 hat nicht geantwortet“ | Manche Kamera-Boards haben keinen automatischen Boot-Modus. **BOOT** (IO0) halten, **RESET** (EN) kurz drücken, **BOOT** loslassen, dann neu starten. |
 | Flashen bricht mittendrin ab | Der Flasher versucht es von selbst mit niedrigerer Geschwindigkeit. Hilft das nicht, ein kürzeres Kabel oder einen USB-Port direkt am Computer nehmen. |
+| „Der USB-Port ließ sich nicht wieder öffnen“ | Die Firmware ist installiert. Andere Programme schließen, die den Port nutzen, Gerät ab- und wieder anstecken und **Gerät verbinden** drücken. |
+| „Das Gerät hat nicht von selbst neu gestartet“ | Die Firmware ist installiert. **RESET** am Gerät drücken. |
 | WLAN verbindet nicht | Name und Passwort prüfen (Groß-/Kleinschreibung). Der ESP32 kann nur 2,4-GHz-Netze. |
 | „Dieser Browser kann nicht auf serielle USB-Ports zugreifen“ | Chrome, Edge oder Opera auf einem Desktop-Computer verwenden. |
 
