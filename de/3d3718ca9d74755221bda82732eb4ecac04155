@@ -1,0 +1,49 @@
+.github/workflows/deploy.yml
+  s_a9bbe27062055f::t_0fcbb60f765802 9-10,12,32-33,45-48,52,55-62,64,66,71
+AGENTS.md
+  s_a9bbe27062055f::t_b363712cf3466f 17-20
+README.de.md
+  s_a9bbe27062055f::t_5d14fa831a7d6c 26,33-40
+README.md
+  s_a9bbe27062055f::t_7b7a8227708dcb 26,33-40,103-104
+scripts/fetch-firmware.mjs
+  s_a9bbe27062055f::t_f34730236dc566 7-8,10,18,34,90,92,95,134-146,149-154,160-199,204,207,209,211,214-215,217,219
+scripts/prBuilds.mjs
+  s_a9bbe27062055f::t_5852e752573afe 1-60
+src/SerialContext.jsx
+  s_a9bbe27062055f::t_68a142d1b03228 11,40,53-55,59-60,73,78
+src/components/StatusCard.jsx
+  s_a9bbe27062055f::t_648d1fa056d376 5,31
+src/components/VersionOptions.jsx
+  s_a9bbe27062055f::t_2fc03e27b37c72 1-29
+src/firmware/catalog.js
+  s_a9bbe27062055f::t_a83c4e9e3b8916 2,6,25-26,30,32-33,35
+src/firmware/versions.js
+  s_a9bbe27062055f::t_c4a690ddf344a3 1-33
+src/hooks.js
+  s_a9bbe27062055f::t_8f79c447327412 5,16
+src/i18n.jsx
+  s_a9bbe27062055f::t_60972e6a47109e 37-42
+src/pages/InstallPage.jsx
+  s_a9bbe27062055f::t_67b90654dd0ab4 5,9,37-39,73,85-86,88,169-170,174-181,193
+src/pages/MonitorPage.jsx
+  s_a9bbe27062055f::t_f4580e2edc875e 8-9,147,150,178,187
+test/prBuilds.test.js
+  s_a9bbe27062055f::t_44242dadce6b76 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de3d3718ca9d74755221bda82732eb4ecac04155",
+  "prompts": {},
+  "sessions": {
+    "s_a9bbe27062055f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e77f47a-e683-4338-a007-f59526d3905f",
+        "model": "unknown"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
