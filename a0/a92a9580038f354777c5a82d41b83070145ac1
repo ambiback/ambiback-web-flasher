@@ -1,0 +1,23 @@
+README.de.md
+  s_d8c324551c803d::t_8ea54eb0c7c210 41
+.github/workflows/deploy.yml
+  s_d8c324551c803d::t_8ea54eb0c7c210 6,8,41-54
+README.md
+  s_d8c324551c803d::t_8ea54eb0c7c210 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0a92a9580038f354777c5a82d41b83070145ac1",
+  "prompts": {},
+  "sessions": {
+    "s_d8c324551c803d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba3b8c4a-8957-4041-b044-40dfa20e570a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
