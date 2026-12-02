@@ -1,0 +1,33 @@
+src/pages/InstallPage.jsx
+  s_d8c324551c803d::t_6b29e2ac1c5ae1 7,109-112,116,122,128-132
+  s_d8c324551c803d::t_831794acb1e255 6
+  s_d8c324551c803d::t_7b555754f6a9d8 133-136
+test/flasher.test.js
+  s_d8c324551c803d::t_efd42618b1b727 4,108,113,115-118,120-125,129-142
+src/serial/port.js
+  s_d8c324551c803d::t_7b555754f6a9d8 195,208-209
+src/serial/slowBoards.js
+  s_d8c324551c803d::t_63485bcba8d12b 1-5,9-12,14,18,20-21,29-31,33-34,38
+src/i18n.jsx
+  s_d8c324551c803d::t_831794acb1e255 70-71
+README.de.md
+  s_d8c324551c803d::t_8352859e9fe270 74
+README.md
+  s_d8c324551c803d::t_e3ae1a171875d1 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "091ead09b0afa359589a8ecfa085e180f601c71e",
+  "prompts": {},
+  "sessions": {
+    "s_d8c324551c803d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba3b8c4a-8957-4041-b044-40dfa20e570a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
