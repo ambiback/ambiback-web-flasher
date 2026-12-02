@@ -3,9 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  # Sent by ambiback-firmware's release workflow when a new firmware is published
+  # Sent by ambiback-firmware's build workflow after a release or a test build (job notify-web-flasher)
   repository_dispatch:
-    types: [firmware-release]
+    types: [firmware-release, firmware-build]
   # Picks up new test builds (pull requests with the label test-build), and releases in case the
   # dispatch is not set up. Deploys only if something changed.
   schedule:
@@ -38,6 +38,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The dispatch comes from the last job of the firmware build, while its run is still in
+      # progress. fetch-firmware.mjs takes only finished, successful runs, so wait for it.
+      - name: Wait for the firmware build that sent the dispatch
+        if: github.event_name == 'repository_dispatch' && github.event.client_payload.run_id
+        env:
+          GH_TOKEN: ${{ secrets.FIRMWARE_ARTIFACT_TOKEN || secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.event.client_payload.run_id }}
+        run: |
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::run_id is not a number"; exit 1 ;; esac
+          for i in $(seq 60); do
+            [ "$(gh api "repos/ambiback/ambiback-firmware/actions/runs/$RUN_ID" -q .status)" = completed ] && exit 0
+            sleep 10
+          done
+          echo "::warning::Firmware run $RUN_ID did not finish within 10 minutes; deploying what is there"
       - name: Copy firmware releases into the site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

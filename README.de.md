@@ -38,7 +38,7 @@ Unter **Testversionen** zeigt die Versionsliste Builds offener Pull Requests von
 
 ![Testversion ausgewählt](docs/screenshots/test-build.png)
 
-Für Maintainer: dem Pull Request das Label `test-build` geben. Der neueste erfolgreiche Build erscheint innerhalb von etwa einer Stunde, oder sofort nach **Run workflow** bei [Deploy to GitHub Pages](https://github.com/ambiback/ambiback-web-flasher/actions/workflows/deploy.yml). Er verschwindet, wenn das Label entfernt oder der Pull Request geschlossen wird. Builds aus Forks werden nie veröffentlicht. Artefakte laufen nach 30 Tagen ab, dann neu pushen oder den Build erneut starten.
+Für Maintainer: dem Pull Request das Label `test-build` geben. Der neueste erfolgreiche Build erscheint wenige Minuten nach Ende des Builds (nur wenn das Firmware-Repository das Secret `WEB_FLASHER_DISPATCH_TOKEN` hat, sonst innerhalb von etwa einer Stunde), oder sofort nach **Run workflow** bei [Deploy to GitHub Pages](https://github.com/ambiback/ambiback-web-flasher/actions/workflows/deploy.yml). Er verschwindet, wenn das Label entfernt oder der Pull Request geschlossen wird. Builds aus Forks werden nie veröffentlicht. Artefakte laufen nach 30 Tagen ab, dann neu pushen oder den Build erneut starten.
 
 ## Gerätestatus
 

@@ -38,7 +38,7 @@ Under **Test builds** the version list shows builds of open pull requests of amb
 
 ![Test build selected](docs/screenshots/test-build.png)
 
-Maintainers: give the pull request the label `test-build`. Its newest successful build appears within about an hour, or at once after **Run workflow** on [Deploy to GitHub Pages](https://github.com/ambiback/ambiback-web-flasher/actions/workflows/deploy.yml). It disappears when the label is removed or the pull request is closed. Builds of forks are never published. Artifacts expire after 30 days; push or re-run the build then.
+Maintainers: give the pull request the label `test-build`. Its newest successful build appears a few minutes after the build finishes (only if the firmware repository has the secret `WEB_FLASHER_DISPATCH_TOKEN`, otherwise within about an hour), or at once after **Run workflow** on [Deploy to GitHub Pages](https://github.com/ambiback/ambiback-web-flasher/actions/workflows/deploy.yml). It disappears when the label is removed or the pull request is closed. Builds of forks are never published. Artifacts expire after 30 days; push or re-run the build then.
 
 ## Device status
 
