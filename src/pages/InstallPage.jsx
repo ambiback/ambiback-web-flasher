@@ -9,7 +9,8 @@ import { useDetectedDevice } from '../hooks.js'
 import WifiSetup from '../components/WifiSetup.jsx'
 import VersionOptions from '../components/VersionOptions.jsx'
 
-export default function InstallPage() {
+// onFlashed: the firmware is written and the port is open again (App switches to the monitor).
+export default function InstallPage({ onFlashed = () => {} }) {
   const { t } = useLang()
   const { session, versions, versionsError, addLine, monitor, portState, device: connected } = useSerial()
   const detected = useDetectedDevice()
@@ -127,6 +128,9 @@ export default function InstallPage() {
       await session.withPortReleased(flash, { reset: true, beforeReset: () => (booted = monitor.waitForBoot(15000)) })
       // Not before it worked: an unplugged cable looks the same.
       if (slow) rememberSlowBoard(deviceId, usb)
+      // Show the start messages while they arrive. If the port did not open again, the note on
+      // this page says what to do, so stay here.
+      if (session.isOpen) onFlashed()
       const back = await booted
       setNote(!session.isOpen ? 'install.noReconnect' : back ? null : 'install.noBoot')
       setPhase('done')

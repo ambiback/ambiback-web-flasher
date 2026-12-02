@@ -25,8 +25,8 @@
 2. Web Flasher öffnen und das Gerät anhand der Bilder wählen. Läuft darauf schon AmbiBack-Firmware, **Gerät verbinden** drücken, dann erkennt die Seite den Typ und wählt ihn aus.
 3. Die neueste Version lassen oder eine ältere wählen. **Testversionen** am Ende der Liste sind unveröffentlichte Änderungen, siehe [unten](#testversionen).
 4. **Firmware installieren** drücken und den USB-Port in der Liste des Browsers wählen.
-5. Warten, bis **Firmware installiert** erscheint. Die Seite startet das Gerät neu, verbindet sich wieder und empfängt seine Ausgaben von selbst. Klappt das nicht, sagt sie, was zu tun ist.
-6. WLAN-Name und Passwort eingeben, **Verbinden** drücken. Die Seite zeigt die Adresse des Geräts, sobald es online ist. Kennt das Gerät das WLAN noch, geht es von selbst online.
+5. Warten, bis die Firmware geschrieben ist. Die Seite startet das Gerät neu, verbindet sich wieder und wechselt zum **Seriellen Monitor**, wo die Startmeldungen erscheinen. Klappt das Verbinden nicht, bleibt sie auf **Installieren** und sagt, was zu tun ist.
+6. Im Monitor **WLAN einrichten…** drücken, WLAN-Name und Passwort eingeben, **Verbinden** drücken. Dasselbe Formular steht auch auf **Installieren** unter dem Fortschritt. Die Seite zeigt die Adresse des Geräts, sobald es online ist. Kennt das Gerät das WLAN noch, geht es von selbst online.
 
 ![Nach der Installation](docs/screenshots/install-done.png)
 

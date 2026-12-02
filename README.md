@@ -25,8 +25,8 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 2. Open the web flasher and pick your device from the pictures. If AmbiBack firmware already runs on it, press **Connect device** and the page detects and selects the type by itself.
 3. Keep the newest version, or pick an older one. **Test builds** at the end of the list are unreleased changes, see [below](#test-builds).
 4. Press **Install firmware** and choose the USB port in the browser's list.
-5. Wait until the page says **Firmware installed**. It restarts the device, reconnects and receives its output by itself. If that does not work, the page says what to do.
-6. Enter your Wi-Fi name and password, press **Connect**. The page shows the address of the device when it is online. If the device still knows your Wi-Fi, it goes online by itself.
+5. Wait until the firmware is written. The page restarts the device, reconnects and switches to the **Serial monitor**, where the start messages appear. If reconnecting does not work, it stays on **Install** and says what to do.
+6. Press **Set up Wi-Fi…** in the monitor, enter your Wi-Fi name and password, press **Connect**. The same form is also on **Install**, below the progress. The page shows the address of the device when it is online. If the device still knows your Wi-Fi, it goes online by itself.
 
 ![After the installation](docs/screenshots/install-done.png)
 

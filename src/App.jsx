@@ -69,7 +69,7 @@ export default function App() {
           <main>
             {/* The install page stays mounted: its progress must survive a look at the monitor. */}
             <div hidden={tab !== 'install'}>
-              <InstallPage />
+              <InstallPage onFlashed={() => choose('monitor')} />
             </div>
             {tab !== 'install' && <Page />}
           </main>
