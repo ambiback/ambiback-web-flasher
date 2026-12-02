@@ -10,7 +10,7 @@
 
 ## Status
 
-- Neues Projekt. Flashen und Neustart funktionieren mit echter Hardware. Gerätestatus, WLAN-Einrichtung und Absturzbericht wurden bisher **nur mit einem simulierten Gerät getestet**.
+- Neues Projekt. Mit echter Hardware getestet (ein einfaches ESP32 mit CP210x-USB-Chip und ein M5Stack-Kamera-Board): Flashen, Ausweichen auf eine niedrigere Geschwindigkeit samt Merken fürs Board, Neustart und der Wechsel zum Seriellen Monitor mit den Startmeldungen. Gerätestatus, WLAN-Einrichtung und Absturzbericht wurden bisher **nur mit einem simulierten Gerät getestet**.
 - AmbiBack-Geräte werden seit etwa fünf Jahren nicht mehr verkauft. Das Tool ist für DIY-Nutzung gedacht, ohne Produkt-Support. Mehr unter [ambiback.de](https://www.ambiback.de/).
 
 ## Voraussetzungen
