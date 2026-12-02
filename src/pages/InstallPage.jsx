@@ -3,8 +3,8 @@ import { useLang } from '../i18n.jsx'
 import { useSerial } from '../SerialContext.jsx'
 import { loadManifest, loadParts } from '../firmware/catalog.js'
 import { defaultEntry, entryId, findEntry, testLabel } from '../firmware/versions.js'
-import { BootModeError, ROM_BAUD, flashDevice } from '../serial/flasher.js'
-import { forgetSlowBoards, hasSlowBoard, isSlowBoard, rememberSlowBoard } from '../serial/slowBoards.js'
+import { BootModeError, flashDevice } from '../serial/flasher.js'
+import { forgetSlowBoards, hasSlowBoard, rememberSlowBaud, slowBaud } from '../serial/slowBoards.js'
 import { useDetectedDevice } from '../hooks.js'
 import WifiSetup from '../components/WifiSetup.jsx'
 import VersionOptions from '../components/VersionOptions.jsx'
@@ -105,29 +105,35 @@ export default function InstallPage({ onFlashed = () => {} }) {
       setStatus(t('install.connecting'))
       addLine(`— flashing ${device.label} ${label} —`, 'sys')
       let booted = null
-      let slow = false
       const usb = session.port.getInfo()
+      const fullBaud = device.baud || 921600
+      const remembered = slowBaud(deviceId, usb)
+      const startBaud = remembered ? Math.min(remembered, fullBaud) : fullBaud
+      append(remembered ? `Upload speed ${startBaud} baud, remembered for this board` : `Upload speed ${startBaud} baud`)
       const flash = (port) =>
         flashDevice(port, {
           parts,
-          baud: isSlowBoard(deviceId, usb) ? ROM_BAUD : device.baud || 921600,
+          baud: startBaud,
           flashMode: (device.flash && device.flash.mode) || 'dio',
           flashFreq: (device.flash && device.flash.freq) || '80m',
           eraseAll,
           log: append,
           onWait: setWaiting,
-          onSlow: () => {
-            slow = true
-            setStatus(t('install.slow'))
-          },
+          onSlow: () => setStatus(t('install.slow')),
           progress: (fraction, label) => {
             setProgress(fraction)
             setStatus(label === 'erase' ? t('install.erasing') : label === 'done' ? t('install.reconnecting') : `${t('install.writing')} ${label}…`)
           },
         })
-      await session.withPortReleased(flash, { reset: true, beforeReset: () => (booted = monitor.waitForBoot(15000)) })
-      // Not before it worked: an unplugged cable looks the same.
-      if (slow) rememberSlowBoard(deviceId, usb)
+      const { baud } = await session.withPortReleased(flash, { reset: true, beforeReset: () => (booted = monitor.waitForBoot(15000)) })
+      // Not before it worked: an unplugged cable looks the same. Any failure at the higher speed
+      // counts (restart on reopening the port, timeouts, checksum errors), so the next install
+      // starts at the speed that worked.
+      if (baud < startBaud) rememberSlowBaud(deviceId, usb, baud)
+      append(`Written at ${baud} baud`)
+      const lost = session.reopenError
+      if (lost) append(`Reopening the port failed: ${lost.name ? lost.name + ': ' : ''}${lost.message || lost}`)
+      else if (!session.isOpen) append('The port closed again after the restart')
       // Show the start messages while they arrive. If the port did not open again, the note on
       // this page says what to do, so stay here.
       if (session.isOpen) onFlashed()

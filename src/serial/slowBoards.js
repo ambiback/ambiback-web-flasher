@@ -1,19 +1,24 @@
-// Boards that restarted when the port was reopened for a higher speed: USB chip and device type.
-// Many boards share one USB chip, so the chip alone would slow down other devices too.
-const KEY = 'slowBoards'
+// Boards that could not flash at the full speed, with the speed that worked: USB chip and device
+// type. Many boards share one USB chip, so the chip alone would slow down other devices too.
+const KEY = 'boardBauds'
+const OLD_KEY = 'slowBoards' // list of keys that needed 115200 baud
+const ROM_BAUD = 115200
 
 function read() {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY))
-    return Array.isArray(list) ? list : []
+    const map = JSON.parse(localStorage.getItem(KEY))
+    if (map && typeof map === 'object' && !Array.isArray(map)) return map
+    const old = JSON.parse(localStorage.getItem(OLD_KEY))
+    return Array.isArray(old) ? Object.fromEntries(old.map((k) => [k, ROM_BAUD])) : {}
   } catch {
-    return []
+    return {}
   }
 }
 
-function write(list) {
+function write(map) {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list))
+    localStorage.setItem(KEY, JSON.stringify(map))
+    localStorage.removeItem(OLD_KEY)
   } catch {
     /* storage blocked */
   }
@@ -21,13 +26,14 @@ function write(list) {
 
 const keyOf = (deviceId, info) => `${deviceId}@${info?.usbVendorId}:${info?.usbProductId}`
 
-export const isSlowBoard = (deviceId, info) => read().includes(keyOf(deviceId, info))
-export const hasSlowBoard = (deviceId) => read().some((k) => k.startsWith(`${deviceId}@`))
+// The speed that worked last time, or null when the full speed worked.
+export const slowBaud = (deviceId, info) => read()[keyOf(deviceId, info)] || null
+export const hasSlowBoard = (deviceId) => Object.keys(read()).some((k) => k.startsWith(`${deviceId}@`))
 
-export function rememberSlowBoard(deviceId, info) {
-  if (!isSlowBoard(deviceId, info)) write([...read(), keyOf(deviceId, info)])
+export function rememberSlowBaud(deviceId, info, baud) {
+  write({ ...read(), [keyOf(deviceId, info)]: baud })
 }
 
 export function forgetSlowBoards(deviceId) {
-  write(read().filter((k) => !k.startsWith(`${deviceId}@`)))
+  write(Object.fromEntries(Object.entries(read()).filter(([k]) => !k.startsWith(`${deviceId}@`))))
 }

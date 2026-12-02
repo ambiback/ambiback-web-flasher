@@ -67,8 +67,8 @@ const texts = {
     'Jetzt BOOT (IO0) halten, RESET (EN) kurz drücken, dann BOOT loslassen. Die Seite wartet und macht von selbst weiter.',
   ],
   'install.slowOption': [
-    'Write slowly (115200 baud), because this board restarted at a higher speed. Untick to try the higher speed again',
-    'Langsam schreiben (115200 Baud), weil das Board bei höherer Geschwindigkeit neu gestartet hat. Abwählen, um es wieder schneller zu versuchen',
+    'Write slowly, because flashing this board failed at the higher speed. Untick to try the higher speed again',
+    'Langsam schreiben, weil das Flashen dieses Boards bei höherer Geschwindigkeit fehlgeschlagen ist. Abwählen, um es wieder schneller zu versuchen',
   ],
   'install.failed': ['Installation failed', 'Installation fehlgeschlagen'],
   'install.bootHelp': [

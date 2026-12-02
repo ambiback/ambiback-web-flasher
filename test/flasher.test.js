@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BaudChangeError, BootModeError, flashDevice, Loader } from '../src/serial/flasher.js'
-import { forgetSlowBoards, hasSlowBoard, isSlowBoard, rememberSlowBoard } from '../src/serial/slowBoards.js'
+import { forgetSlowBoards, hasSlowBoard, rememberSlowBaud, slowBaud } from '../src/serial/slowBoards.js'
 
 const terminal = { clean() {}, write() {}, writeLine() {} }
 
@@ -105,19 +105,38 @@ test('gives up waiting for the buttons', async () => {
   await assert.rejects(l.connect('default_reset', 1), BootModeError)
 })
 
-test('slow boards are remembered per device and USB chip', (t) => {
-  const store = {}
+function fakeStorage(t, store) {
   const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   t.after(() => (before ? Object.defineProperty(globalThis, 'localStorage', before) : delete globalThis.localStorage))
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
-    value: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v) },
+    value: { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = v), removeItem: (k) => delete store[k] },
   })
+}
+
+test('slow boards are remembered per device and USB chip, with the speed that worked', (t) => {
+  fakeStorage(t, {})
   const usb = { usbVendorId: 1, usbProductId: 2 }
-  rememberSlowBoard('bridge', usb)
-  assert.equal(isSlowBoard('bridge', usb), true)
-  assert.equal(isSlowBoard('m5camtx', usb), false)
-  assert.equal(isSlowBoard('bridge', { usbVendorId: 1, usbProductId: 3 }), false)
+  assert.equal(slowBaud('bridge', usb), null)
+  rememberSlowBaud('bridge', usb, 460800)
+  assert.equal(slowBaud('bridge', usb), 460800)
+  assert.equal(slowBaud('m5camtx', usb), null)
+  assert.equal(slowBaud('bridge', { usbVendorId: 1, usbProductId: 3 }), null)
+  assert.equal(hasSlowBoard('bridge'), true)
   forgetSlowBoards('bridge')
   assert.equal(hasSlowBoard('bridge'), false)
+})
+
+test('boards remembered by an older version still flash at 115200 baud', (t) => {
+  const store = { slowBoards: JSON.stringify(['bridge@1:2']) }
+  fakeStorage(t, store)
+  assert.equal(slowBaud('bridge', { usbVendorId: 1, usbProductId: 2 }), 115200)
+  rememberSlowBaud('naked', { usbVendorId: 1, usbProductId: 2 }, 460800)
+  assert.equal(store.slowBoards, undefined)
+  assert.equal(slowBaud('bridge', { usbVendorId: 1, usbProductId: 2 }), 115200)
+})
+
+test('a board that only failed with a timeout reports the lower speed that worked', async () => {
+  const { result } = await run((o) => o.baud > 460800 && new Error('Timeout'))
+  assert.equal(result.baud, 460800)
 })
