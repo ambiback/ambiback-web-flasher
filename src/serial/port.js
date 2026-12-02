@@ -192,6 +192,7 @@ export class SerialSession {
     this.busy = true
     this.emitState()
     let ok = false
+    this.reopenError = null
     try {
       const result = await fn(this.port)
       ok = true
@@ -204,7 +205,8 @@ export class SerialSession {
           beforeReset?.()
           await this.hardReset()
         }
-      } catch {
+      } catch (err) {
+        this.reopenError = err // shown in the install log
         this.busy = false
         this.emitState({ error: 'reopen' })
       }

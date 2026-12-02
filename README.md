@@ -71,7 +71,7 @@ This works automatically for firmware published on this site: the page recognize
 | The port list is empty | Try another cable and USB port. Install the CP210x or CH340 driver (Windows). Close other programs that use the port: Arduino IDE, AmbiBack USB Flasher, serial terminals. |
 | "The ESP32 did not answer" | Some camera boards have no automatic boot mode. Hold **BOOT** (IO0), press and release **RESET** (EN), release **BOOT**, then start again. |
 | The page asks for **BOOT** and **RESET** again | The board restarted when the browser changed the speed. Press the buttons as shown; the page waits for a minute. It then writes at 115200 baud, also next time. **Options** lets you try the higher speed again. |
-| Flashing stops in the middle | The flasher retries at lower speeds by itself. If it still fails, try a shorter cable or a USB port directly on the computer. |
+| Flashing stops in the middle | The flasher retries at lower speeds by itself and starts at the speed that worked next time. If it still fails, try a shorter cable or a USB port directly on the computer. |
 | "The USB port could not be opened again" | The firmware is installed. Close other programs that use the port, unplug the device, plug it in and press **Connect device**. |
 | "The device did not restart by itself" | The firmware is installed. Press **RESET** on the device. |
 | Wi-Fi does not connect | Check name and password (case matters). The ESP32 only supports 2.4 GHz networks. |
