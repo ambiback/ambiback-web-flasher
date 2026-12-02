@@ -10,7 +10,7 @@ Install [AmbiBack](https://github.com/ambiback) firmware on an ESP32 over USB, r
 
 ## Status
 
-- New project. Flashing and restarting work on real hardware. The device status, Wi-Fi setup and the crash report have so far **only been tested with a simulated device**.
+- New project. Tested on real hardware (a plain ESP32 with a CP210x USB chip and an M5Stack camera board): flashing, falling back to a lower speed and remembering it for the board, restarting, and switching to the serial monitor with the start messages. The device status, Wi-Fi setup and the crash report have so far **only been tested with a simulated device**.
 - AmbiBack devices have not been on sale for around five years. This tool is for DIY use, with no product support. More at [ambiback.de](https://www.ambiback.de/).
 
 ## What you need
