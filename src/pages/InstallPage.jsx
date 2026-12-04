@@ -126,7 +126,11 @@ export default function InstallPage({ onFlashed = () => {} }) {
             setStatus(label === 'erase' ? t('install.erasing') : label === 'done' ? t('install.reconnecting') : `${t('install.writing')} ${label}…`)
           },
         })
-      const { baud } = await session.withPortReleased(flash, { reset: true, beforeReset: () => (booted = monitor.waitForBoot(15000)) })
+      const { baud } = await session.withPortReleased(flash, {
+        reset: true,
+        beforeReset: () => (booted = monitor.waitForBoot(15000)),
+        log: append,
+      })
       // Not before it worked: an unplugged cable looks the same. Any failure at the higher speed
       // counts (restart on reopening the port, timeouts, checksum errors), so the next install
       // starts at the speed that worked.

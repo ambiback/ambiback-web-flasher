@@ -1,4 +1,5 @@
 import { ESPLoader, Transport } from 'esptool-js'
+import { RELEASE_STEP_MS, StepTimeoutError, withTimeout } from './port.js'
 
 // Lower speeds to try when the high upload speed fails (bad cable, slow USB bridge).
 const FALLBACK_BAUDS = [460800, 115200]
@@ -121,10 +122,12 @@ async function flashOnce(port, { parts, chip: firmwareChip, baud, flashMode, fla
     // No loader.after('hard_reset'): it only releases RTS and does not reset the chip.
     // SerialSession.withPortReleased({ reset: true }) does it when the port is open for reading again.
   } finally {
+    // esptool-js waits without a limit until its reader lets go of the port.
     try {
-      await transport.disconnect()
-    } catch {
-      /* already closed */
+      await withTimeout(transport.disconnect(), RELEASE_STEP_MS, 'Releasing the port')
+    } catch (err) {
+      if (err instanceof StepTimeoutError) log(err.message)
+      /* else already closed */
     }
   }
 }
