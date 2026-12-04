@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { SerialSession } from '../src/serial/port.js'
+import { SerialSession, StepTimeoutError, withTimeout } from '../src/serial/port.js'
 
 // Like a SerialPort: open() fails when already open, close() fails while a reader holds the stream.
 class FakePort {
@@ -159,4 +159,35 @@ test('lost device: connecting again waits until the port is released', async () 
   assert.equal(session.isOpen, true)
   assert.equal(states.at(-1).error, undefined)
   await session.close()
+})
+
+test('after flashing: each step is logged', async () => {
+  const { session } = await setup()
+  const log = []
+  await session.withPortReleased(async () => {}, { reset: true, log: (s) => log.push(s) })
+  assert.deepEqual(log, ['Opening the port again', 'Port open, restarting the device', 'Restart sent'])
+  await session.close()
+})
+
+test('after flashing: a restart that never finishes does not hang the page', async () => {
+  const { session, port, states } = await setup()
+  session.resetStepMs = 20
+  const log = []
+  await session.withPortReleased(
+    async () => {
+      port.setSignals = () => new Promise(() => {}) // the USB driver does not answer
+    },
+    { reset: true, log: (s) => log.push(s) }
+  )
+  assert.ok(session.reopenError instanceof StepTimeoutError)
+  assert.match(session.reopenError.message, /Restarting the device/)
+  assert.equal(states.at(-1).error, 'reopen')
+  assert.equal(log.at(-1), 'Port open, restarting the device')
+  await session.close()
+})
+
+test('withTimeout: passes results and errors through, rejects a call that hangs', async () => {
+  assert.equal(await withTimeout(Promise.resolve(3), 50, 'x'), 3)
+  await assert.rejects(withTimeout(Promise.reject(new Error('bad')), 50, 'x'), /bad/)
+  await assert.rejects(withTimeout(new Promise(() => {}), 10, 'Step'), (e) => e instanceof StepTimeoutError && /Step: no result/.test(e.message))
 })

@@ -13,9 +13,30 @@ export const isWebSerialSupported = () => typeof navigator !== 'undefined' && 's
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+export class StepTimeoutError extends Error {
+  name = 'StepTimeoutError'
+}
+
+// Web Serial calls can wait forever (a stream that stays locked, a USB driver that does not answer).
+// Rejects with StepTimeoutError after ms; the original call keeps running in the background.
+export function withTimeout(promise, ms, what) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new StepTimeoutError(`${what}: no result after ${ms / 1000} s`)), ms)
+  })
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
+}
+
+// Time limits of the steps after flashing
+export const RELEASE_STEP_MS = 3000
+export const REOPEN_STEP_MS = 5000
+export const RESET_STEP_MS = 3000
+
 export class SerialSession {
   constructor(wait = sleep) {
     this.sleep = wait
+    this.reopenStepMs = REOPEN_STEP_MS
+    this.resetStepMs = RESET_STEP_MS
     this.port = null
     this.baud = 115200
     this.isOpen = false
@@ -159,7 +180,7 @@ export class SerialSession {
     for (let i = 0; ; i++) {
       try {
         await this.findPort(info)
-        await this.openNow(baud)
+        await withTimeout(this.openNow(baud), this.reopenStepMs, 'Opening the port')
         return
       } catch (err) {
         if (i + 1 >= tries) throw err
@@ -184,8 +205,9 @@ export class SerialSession {
 
   // Close our reader, let fn use the raw port (esptool-js opens it itself), then reopen.
   // With reset the device starts again while we are already listening, so nothing is missed;
-  // beforeReset is called right before that.
-  async withPortReleased(fn, { baud = 115200, reset = false, beforeReset } = {}) {
+  // beforeReset is called right before that. log(text) reports each step, so a hanging step shows
+  // in the install log.
+  async withPortReleased(fn, { baud = 115200, reset = false, beforeReset, log = () => {} } = {}) {
     await this.ensurePort()
     const info = this.port.getInfo()
     await this.close()
@@ -200,10 +222,13 @@ export class SerialSession {
     } finally {
       try {
         // After a failure do not keep the user waiting for the error message.
+        if (ok) log('Opening the port again')
         await this.reopen(baud, info, ok ? 20 : 4)
         if (ok && reset) {
+          log('Port open, restarting the device')
           beforeReset?.()
-          await this.hardReset()
+          await withTimeout(this.hardReset(), this.resetStepMs, 'Restarting the device')
+          log('Restart sent')
         }
       } catch (err) {
         this.reopenError = err // shown in the install log
