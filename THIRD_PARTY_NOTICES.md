@@ -15,4 +15,4 @@ The firmware files under `firmware/` are copied from the releases of [ambiback-f
 
 ## Graphics
 
-The device pictures in `public/devices/` are taken from [ambiback-flasher](https://github.com/ambiback/ambiback-flasher), except `m5cams3.png` (M5Stack Unit CamS3 5MP), a drawing made for this project and licensed under GPL-3.0. The icon (`public/icon.svg`) was made for this project and is licensed under GPL-3.0.
+The device pictures in `public/devices/` are taken from [ambiback-flasher](https://github.com/ambiback/ambiback-flasher), except `m5cams3.png` (M5Stack Unit CamS3 5MP): an AI-generated rendering made for this project, modelled on the product photos; it is not a vendor photo. The icon (`public/icon.svg`) was made for this project and is licensed under GPL-3.0.
