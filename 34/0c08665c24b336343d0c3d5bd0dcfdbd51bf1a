@@ -1,0 +1,25 @@
+src/pages/InstallPage.jsx
+  s_d8c324551c803d::t_fc157c3f9a40db 116
+src/serial/deviceMonitor.js
+  s_d8c324551c803d::t_3acf613e69330c 16
+src/serial/flasher.js
+  s_d8c324551c803d::t_4ea9fef6f0184f 11-18,51,77,97-99
+test/flasher.test.js
+  s_d8c324551c803d::t_33912c5cc28c07 143-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "340c08665c24b336343d0c3d5bd0dcfdbd51bf1a",
+  "prompts": {},
+  "sessions": {
+    "s_d8c324551c803d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba3b8c4a-8957-4041-b044-40dfa20e570a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
