@@ -13,6 +13,7 @@ const TYPE_TO_DEFINE = {
   AmbiBack_Cam_m5_Controller: 'ESP32_M5ST_CAM',
   AmbiBack_Cam_5x_Controller: 'ESP32_M5ST_CAM_X',
   AmbiBack_Cam_5tx_Controller: 'ESP32_M5ST_CAM_TIMER_X',
+  AmbiBack_Cam_5s3_Controller: 'ESP32_M5ST_CAMS3_5MP',
   AmbiBack_Pc_M5AL_Controller: 'ESP32_M5ST_ATOMLITE',
   AmbiBack_Pc_M5AX_Controller: 'ESP32_M5ST_ATOMMATRIX',
   AmbiBack_Pc_Controller: 'ESP32_NAKED',

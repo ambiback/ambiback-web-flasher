@@ -8,6 +8,14 @@ export const ROM_BAUD = 115200
 const WAIT_MS = 60000
 
 export class BootModeError extends Error {}
+
+// esptool-js CHIP_NAME of the board must match the chip of the firmware (manifest device.chip,
+// "ESP32" or "ESP32-S3"; manifests before 0.5.235 have no chip: classic ESP32).
+// Returns the error text, or null when they match.
+export function chipMismatch(boardChip, firmwareChip = 'ESP32') {
+  if (!boardChip || boardChip === firmwareChip) return null
+  return `This firmware is for the ${firmwareChip === 'ESP32' ? 'classic ESP32' : firmwareChip}, but the board is a ${boardChip}.`
+}
 export class BaudChangeError extends Error {}
 
 // Web Serial cannot change the speed of an open port. esptool-js closes and reopens it, which
@@ -40,7 +48,7 @@ export class Loader extends ESPLoader {
 /**
  * Write all parts of one device image.
  * @param {SerialPort} port  closed port (esptool-js opens it)
- * @param {object} opts { parts: [{address, data, name}], baud, flashMode, flashFreq, eraseAll, log, progress, onWait, onSlow }
+ * @param {object} opts { parts: [{address, data, name}], chip, baud, flashMode, flashFreq, eraseAll, log, progress, onWait, onSlow }
  *   onWait(true/false) the user has to press the buttons; onSlow() the board cannot change the speed
  *   progress(fraction 0..1, label)
  */
@@ -66,7 +74,7 @@ export async function flashDevice(port, opts, flash = flashOnce) {
   throw lastError
 }
 
-async function flashOnce(port, { parts, baud, flashMode, flashFreq, eraseAll, log, progress, waitMs, onWait }) {
+async function flashOnce(port, { parts, chip: firmwareChip, baud, flashMode, flashFreq, eraseAll, log, progress, waitMs, onWait }) {
   const terminal = {
     clean() {},
     writeLine: (s) => log(s),
@@ -86,10 +94,9 @@ async function flashOnce(port, { parts, baud, flashMode, flashFreq, eraseAll, lo
       throw new BootModeError(err.message || String(err))
     }
     log(`Chip: ${chip}, upload speed ${baud} baud`)
-    // Chip family check: CHIP_NAME is "ESP32" for the classic ESP32 (D0WD, PICO-D4, …)
-    if (loader.chip && loader.chip.CHIP_NAME !== 'ESP32') {
-      throw new BootModeError(`This firmware is for the classic ESP32, but the board is a ${loader.chip.CHIP_NAME}.`)
-    }
+    // Chip family check: CHIP_NAME is "ESP32" for the classic ESP32 (D0WD, PICO-D4, …), "ESP32-S3" for the S3
+    const mismatch = chipMismatch(loader.chip && loader.chip.CHIP_NAME, firmwareChip)
+    if (mismatch) throw new BootModeError(mismatch)
 
     const total = parts.reduce((n, p) => n + p.data.length, 0)
     const before = parts.map((_, i) => parts.slice(0, i).reduce((n, p) => n + p.data.length, 0))

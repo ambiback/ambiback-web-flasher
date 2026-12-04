@@ -140,3 +140,12 @@ test('a board that only failed with a timeout reports the lower speed that worke
   const { result } = await run((o) => o.baud > 460800 && new Error('Timeout'))
   assert.equal(result.baud, 460800)
 })
+
+test('chip check: firmware chip from the manifest, classic ESP32 when missing', async () => {
+  const { chipMismatch } = await import('../src/serial/flasher.js')
+  assert.equal(chipMismatch('ESP32'), null)
+  assert.equal(chipMismatch('ESP32-S3', 'ESP32-S3'), null)
+  assert.match(chipMismatch('ESP32-S3'), /classic ESP32, but the board is a ESP32-S3/)
+  assert.match(chipMismatch('ESP32', 'ESP32-S3'), /for the ESP32-S3, but the board is a ESP32/)
+  assert.equal(chipMismatch(undefined, 'ESP32-S3'), null)
+})
