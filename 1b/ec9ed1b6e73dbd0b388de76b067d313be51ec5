@@ -1,0 +1,30 @@
+src/serial/port.js
+  s_fde109b51c2c38::t_7814fa42939653 16-34
+  s_fde109b51c2c38::t_76f17a41fc21a8 225,228,230-231
+  s_fde109b51c2c38::t_b84b569c34413d 208-210
+  s_fde109b51c2c38::t_b0fcd19bab645e 183
+  s_fde109b51c2c38::t_1c0e705006f2ef 38-39
+src/serial/flasher.js
+  s_fde109b51c2c38::t_a3f2a5ba4c2836 125,127-130
+  s_fde109b51c2c38::t_fe3dc4964c6874 2
+src/pages/InstallPage.jsx
+  s_fde109b51c2c38::t_38a4bdf233b9ff 129-133
+test/port.test.js
+  s_fde109b51c2c38::t_75e8e0e54e9131 3,163-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1bec9ed1b6e73dbd0b388de76b067d313be51ec5",
+  "prompts": {},
+  "sessions": {
+    "s_fde109b51c2c38": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e35020d6-9673-4f21-80c9-efad7209a427",
+        "model": "unknown"
+      },
+      "human_author": "Andre Lorbach <1675286+alorbach@users.noreply.github.com>"
+    }
+  }
+}
