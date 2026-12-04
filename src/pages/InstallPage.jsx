@@ -113,6 +113,7 @@ export default function InstallPage({ onFlashed = () => {} }) {
       const flash = (port) =>
         flashDevice(port, {
           parts,
+          chip: device.chip || 'ESP32',
           baud: startBaud,
           flashMode: (device.flash && device.flash.mode) || 'dio',
           flashFreq: (device.flash && device.flash.freq) || '80m',
