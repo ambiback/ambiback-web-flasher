@@ -10,7 +10,7 @@
 
 ## Status
 
-- Neues Projekt. Mit echter Hardware getestet (ein einfaches ESP32 mit CP210x-USB-Chip und ein M5Stack-Kamera-Board): Flashen, Ausweichen auf eine niedrigere Geschwindigkeit samt Merken fürs Board, Neustart und der Wechsel zum Seriellen Monitor mit den Startmeldungen. Gerätestatus, WLAN-Einrichtung und Absturzbericht wurden bisher **nur mit einem simulierten Gerät getestet**.
+- Neues Projekt. Mit echter Hardware getestet (ein einfaches ESP32 mit CP210x-USB-Chip und ein M5Stack-Kamera-Board): Flashen, Ausweichen auf eine niedrigere Geschwindigkeit samt Merken fürs Board, Neustart und der Wechsel zum Seriellen Monitor mit den Startmeldungen. Gerätestatus, WLAN-Einrichtung und Absturzbericht wurden bisher **nur mit einem simulierten Gerät getestet**. [Tester gesucht](https://github.com/ambiback/ambiback-web-flasher/issues/16). Wie die Firmware selbst auf deinem Board läuft, gehört in [dieses Firmware-Issue](https://github.com/ambiback/ambiback-firmware/issues/30).
 - AmbiBack-Geräte werden seit etwa fünf Jahren nicht mehr verkauft. Das Tool ist für DIY-Nutzung gedacht, ohne Produkt-Support. Mehr unter [ambiback.de](https://www.ambiback.de/).
 
 ## Voraussetzungen
